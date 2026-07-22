@@ -1,0 +1,20 @@
+# Python virtual environments and caches
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local secrets and LangGraph runtime data
+.env
+**/.env
+.langgraph_api/
+**/.langgraph_api/
+
+# Packaging output
+*.egg-info/
+build/
+dist/
+
