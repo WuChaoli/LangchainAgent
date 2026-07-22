@@ -4,7 +4,7 @@ import pytest
 from langchain_core.language_models.fake_chat_models import (
     FakeMessagesListChatModel,
 )
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from agent.configuration import Settings
 from agent.graph import create_graph
@@ -85,3 +85,38 @@ async def test_graph_loads_catalog_runs_tool_and_answers() -> None:
     assert result["messages"][-1].content == "根据运维手册，部署步骤如下。"
     assert client.retrieve_calls[0]["dataset_ids"] == ("manual",)
     assert client.list_calls == 1
+
+
+@pytest.mark.anyio
+async def test_graph_returns_recoverable_error_for_unknown_dataset() -> None:
+    model = ToolCallingChatModel(
+        responses=[
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "ragflow_search",
+                        "args": {
+                            "query": "产品如何部署？",
+                            "dataset_ids": ["unknown"],
+                        },
+                        "id": "call-invalid",
+                        "type": "tool_call",
+                    }
+                ],
+            ),
+            AIMessage(content="我会根据可用目录重新选择知识库。"),
+        ]
+    )
+    client = FakeRAGFlowClient()
+    graph = create_graph(make_settings(), client=client, model=model)
+
+    result = await graph.ainvoke(
+        {"messages": [{"role": "user", "content": "产品如何部署？"}]}
+    )
+
+    tool_messages = [
+        message for message in result["messages"] if isinstance(message, ToolMessage)
+    ]
+    assert "未知的 dataset_id：unknown" in tool_messages[0].content
+    assert client.retrieve_calls == []

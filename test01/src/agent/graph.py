@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, NotRequired, Protocol, TypedDict, cast
@@ -80,7 +81,8 @@ def create_dataset_loader(
 
 def _sanitize_catalog_text(value: str, maximum_length: int) -> str:
     """压平外部目录文本并限制注入提示词的长度。"""
-    return " ".join(value.split())[:maximum_length]
+    normalized = " ".join(value.split())[:maximum_length]
+    return html.escape(normalized, quote=True)
 
 
 def build_agent_prompt(state: RagAgentState) -> str:
@@ -213,6 +215,11 @@ async def handle_tool_errors(request: Any, handler: Any) -> ToolMessage:
     """把 Tool 执行错误转换为不泄露内部信息的消息。"""
     try:
         return await handler(request)
+    except ValueError as error:
+        return ToolMessage(
+            content=f"知识库查询参数无效：{str(error)[:300]}",
+            tool_call_id=request.tool_call["id"],
+        )
     except Exception:
         logger.exception("RAGFlow tool execution failed")
         return ToolMessage(
