@@ -10,10 +10,12 @@ from dataclasses import dataclass
 from typing import Any, Dict, NotRequired, Protocol, TypedDict
 
 from langchain.agents import AgentState
+from langchain.tools import ToolRuntime, tool
 from langgraph.graph import StateGraph
 from langgraph.runtime import Runtime
+from pydantic import BaseModel, Field, field_validator
 
-from agent.ragflow import DatasetInfo
+from agent.ragflow import DatasetInfo, RAGFlowClient
 
 
 class CatalogItem(TypedDict):
@@ -90,6 +92,101 @@ def build_agent_prompt(state: RagAgentState) -> str:
         )
         for item in catalog
     )
+
+
+class RAGFlowSearchInput(BaseModel):
+    """模型可控制的 RAGFlow 检索参数。"""
+
+    query: str = Field(min_length=1, description="需要检索的问题或关键词")
+    dataset_ids: list[str] | None = Field(
+        default=None,
+        description="要查询的知识库 ID；省略时查询当前会话的全部可用库",
+    )
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=8, ge=1, le=20)
+    similarity_threshold: float = Field(default=0.2, ge=0, le=1)
+    vector_similarity_weight: float = Field(default=0.3, ge=0, le=1)
+    top_k: int = Field(default=1024, ge=1, le=4096)
+    keyword: bool = False
+    highlight: bool = False
+
+    @field_validator("query")
+    @classmethod
+    def validate_query(cls, value: str) -> str:
+        """拒绝只包含空白的查询。"""
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("query 不能为空")
+        return stripped
+
+
+def create_ragflow_search_tool(client: RAGFlowClient):
+    """创建从会话 State 校验知识库范围的异步检索 Tool。"""
+
+    @tool("ragflow_search", args_schema=RAGFlowSearchInput)
+    async def ragflow_search(
+        query: str,
+        dataset_ids: list[str] | None = None,
+        page: int = 1,
+        page_size: int = 8,
+        similarity_threshold: float = 0.2,
+        vector_similarity_weight: float = 0.3,
+        top_k: int = 1024,
+        keyword: bool = False,
+        highlight: bool = False,
+        runtime: ToolRuntime[None, RagAgentState] = None,  # type: ignore[assignment]
+    ) -> dict[str, object]:
+        """在一个或多个当前会话可用的 RAGFlow 知识库中检索。"""
+        if runtime is None:
+            raise ValueError("缺少 Tool 运行上下文")
+        catalog = runtime.state.get("dataset_catalog", [])
+        allowed_ids = tuple(item["id"] for item in catalog)
+        if not allowed_ids:
+            raise ValueError("当前会话没有可用的知识库")
+
+        selected_ids = (
+            tuple(dict.fromkeys(dataset_ids))
+            if dataset_ids is not None
+            else allowed_ids
+        )
+        unknown_ids = [
+            dataset_id
+            for dataset_id in selected_ids
+            if dataset_id not in allowed_ids
+        ]
+        if unknown_ids:
+            raise ValueError(f"未知的 dataset_id：{', '.join(unknown_ids)}")
+        if not selected_ids:
+            raise ValueError("dataset_ids 不能为空列表")
+
+        result = await client.retrieve(
+            question=query.strip(),
+            dataset_ids=selected_ids,
+            page=page,
+            page_size=page_size,
+            similarity_threshold=similarity_threshold,
+            vector_similarity_weight=vector_similarity_weight,
+            top_k=top_k,
+            keyword=keyword,
+            highlight=highlight,
+        )
+        return {
+            "query": query.strip(),
+            "searched_dataset_ids": list(selected_ids),
+            "total": result.total,
+            "chunks": [
+                {
+                    "content": chunk.content,
+                    "similarity": chunk.similarity,
+                    "dataset_id": chunk.dataset_id,
+                    "document_id": chunk.document_id,
+                    "document_name": chunk.document_name,
+                }
+                for chunk in result.chunks
+            ],
+        }
+
+    return ragflow_search
     return (
         "你是能够查询内部知识库的助手。需要知识库依据时调用 "
         "ragflow_search。\n\n"
