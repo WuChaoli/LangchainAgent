@@ -35,9 +35,7 @@ async def test_list_datasets_paginates_and_normalizes() -> None:
         requests.append(request)
         return httpx.Response(200, json=responses.pop(0))
 
-    result = await make_client(httpx.MockTransport(handler)).list_datasets(
-        page_size=1
-    )
+    result = await make_client(httpx.MockTransport(handler)).list_datasets(page_size=1)
 
     assert [item.id for item in result] == ["a", "b"]
     assert result[0].description == ""

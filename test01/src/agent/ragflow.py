@@ -51,14 +51,13 @@ class RAGFlowClient:
         timeout_seconds: float,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
+        """保存连接参数；请求期间不会记录密钥。"""
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._timeout_seconds = timeout_seconds
         self._transport = transport
 
-    async def list_datasets(
-        self, page_size: int = 100
-    ) -> tuple[DatasetInfo, ...]:
+    async def list_datasets(self, page_size: int = 100) -> tuple[DatasetInfo, ...]:
         """分页返回全部知识库的精简目录。"""
         datasets: list[DatasetInfo] = []
         page = 1

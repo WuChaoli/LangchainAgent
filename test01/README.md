@@ -1,61 +1,67 @@
-# New LangGraph Project
+# RAGFlow 知识库 Agent
 
-[![CI](https://github.com/langchain-ai/new-langgraph-project/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/langchain-ai/new-langgraph-project/actions/workflows/unit-tests.yml)
-[![Integration Tests](https://github.com/langchain-ai/new-langgraph-project/actions/workflows/integration-tests.yml/badge.svg)](https://github.com/langchain-ai/new-langgraph-project/actions/workflows/integration-tests.yml)
+该应用使用 LangChain `create_agent` 创建 ReAct Agent，以通义千问作为推理模型，并通过 RAGFlow HTTP API 查询允许的知识库。
 
-This template demonstrates a simple application implemented using [LangGraph](https://github.com/langchain-ai/langgraph), designed for showing how to get started with [LangGraph Server](https://langchain-ai.github.io/langgraph/concepts/langgraph_server/#langgraph-server) and using [LangGraph Studio](https://langchain-ai.github.io/langgraph/concepts/langgraph_studio/), a visual debugging IDE.
+## 工作流程
 
-<div align="center">
-  <img src="./static/studio_ui.png" alt="Graph view in LangGraph studio UI" width="75%" />
-</div>
+1. 新会话首次运行时查询 RAGFlow 知识库目录。
+2. 使用 `RAGFLOW_ALLOWED_DATASET_IDS` 过滤允许暴露的知识库。
+3. 将目录写入 LangGraph State，并动态插入模型系统提示词。
+4. 通义千问根据问题选择一个、多个或全部允许的知识库。
+5. `ragflow_search` 校验 dataset ID 后检索 chunks。
+6. 通义千问基于检索结果生成最终回答。
 
-The core logic defined in `src/agent/graph.py`, showcases an single-step application that responds with a fixed string and the configuration provided.
+同一 LangGraph thread 会复用 State 中的知识库目录；新 thread 会重新加载目录。
 
-You can extend this graph to orchestrate more complex agentic workflows that can be visualized and debugged in LangGraph Studio.
+## 配置
 
-## Getting Started
+复制示例配置：
 
-1. Install dependencies, along with the [LangGraph CLI](https://langchain-ai.github.io/langgraph/concepts/langgraph_cli/), which will be used to run the server.
-
-```bash
-cd path/to/your/app
-pip install -e . "langgraph-cli[inmem]"
+```powershell
+Copy-Item .env.example .env
 ```
 
-2. (Optional) Customize the code and project as needed. Create a `.env` file if you need to use secrets.
-
-```bash
-cp .env.example .env
-```
-
-If you want to enable LangSmith tracing, add your LangSmith API key to the `.env` file.
+填写以下环境变量：
 
 ```text
-# .env
-LANGSMITH_API_KEY=lsv2...
+DASHSCOPE_API_KEY=your-dashscope-key
+QWEN_MODEL=qwen-plus
+DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+
+RAGFLOW_BASE_URL=http://your-ragflow-host
+RAGFLOW_API_KEY=your-ragflow-key
+RAGFLOW_ALLOWED_DATASET_IDS=dataset-id-1,dataset-id-2
+RAGFLOW_TIMEOUT_SECONDS=30
 ```
 
-3. Start the LangGraph Server.
+`RAGFLOW_ALLOWED_DATASET_IDS` 必须显式配置。为空时应用会拒绝启动知识库会话，不会自动暴露全部知识库。
 
-```shell
-langgraph dev
+## 安装与启动
+
+```powershell
+uv sync --group dev
+uv run langgraph dev
 ```
 
-For more information on getting started with LangGraph Server, [see here](https://langchain-ai.github.io/langgraph/tutorials/langgraph-platform/local-server/).
+`langgraph.json` 中的 Agent 名称为 `agent`。调用输入采用标准消息格式：
 
-## How to customize
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "产品如何部署？"
+    }
+  ]
+}
+```
 
-1. **Define runtime context**: Modify the `Context` class in the `graph.py` file to expose the arguments you want to configure per assistant. For example, in a chatbot application you may want to define a dynamic system prompt or LLM to use. For more information on runtime context in LangGraph, [see here](https://langchain-ai.github.io/langgraph/agents/context/?h=context#static-runtime-context).
+## 测试
 
-2. **Extend the graph**: The core logic of the application is defined in [graph.py](./src/agent/graph.py). You can modify this file to add new nodes, edges, or change the flow of information.
+默认测试全部使用 HTTP Mock 和伪造 ChatModel，不访问真实的通义千问、RAGFlow 或 LangSmith：
 
-## Development
-
-While iterating on your graph in LangGraph Studio, you can edit past state and rerun your app from previous states to debug specific nodes. Local changes will be automatically applied via hot reload.
-
-Follow-up requests extend the same thread. You can create an entirely new thread, clearing previous history, using the `+` button in the top right.
-
-For more advanced features and examples, refer to the [LangGraph documentation](https://langchain-ai.github.io/langgraph/). These resources can help you adapt this template for your specific use case and build more sophisticated conversational agents.
-
-LangGraph Studio also integrates with [LangSmith](https://smith.langchain.com/) for more in-depth tracing and collaboration with teammates, allowing you to analyze and optimize your chatbot's performance.
-
+```powershell
+uv run pytest -q
+uv run ruff check src tests
+uv run mypy src
+```

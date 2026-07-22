@@ -36,37 +36,30 @@ class Settings:
         allowed_dataset_ids = tuple(
             dict.fromkeys(
                 dataset_id.strip()
-                for dataset_id in os.getenv(
-                    "RAGFLOW_ALLOWED_DATASET_IDS", ""
-                ).split(",")
+                for dataset_id in os.getenv("RAGFLOW_ALLOWED_DATASET_IDS", "").split(
+                    ","
+                )
                 if dataset_id.strip()
             )
         )
         if not allowed_dataset_ids:
-            raise ConfigurationError(
-                "缺少必要配置：RAGFLOW_ALLOWED_DATASET_IDS"
-            )
+            raise ConfigurationError("缺少必要配置：RAGFLOW_ALLOWED_DATASET_IDS")
 
         try:
             timeout_seconds = float(os.getenv("RAGFLOW_TIMEOUT_SECONDS", "30"))
         except ValueError as error:
-            raise ConfigurationError(
-                "RAGFLOW_TIMEOUT_SECONDS 必须是数字"
-            ) from error
+            raise ConfigurationError("RAGFLOW_TIMEOUT_SECONDS 必须是数字") from error
         if timeout_seconds <= 0:
             raise ConfigurationError("RAGFLOW_TIMEOUT_SECONDS 必须大于 0")
 
         return cls(
             dashscope_api_key=_required_environment("DASHSCOPE_API_KEY"),
-            qwen_model=os.getenv("QWEN_MODEL", "qwen-plus").strip()
-            or "qwen-plus",
+            qwen_model=os.getenv("QWEN_MODEL", "qwen-plus").strip() or "qwen-plus",
             dashscope_base_url=os.getenv(
                 "DASHSCOPE_BASE_URL",
                 "https://dashscope.aliyuncs.com/compatible-mode/v1",
             ).rstrip("/"),
-            ragflow_base_url=_required_environment("RAGFLOW_BASE_URL").rstrip(
-                "/"
-            ),
+            ragflow_base_url=_required_environment("RAGFLOW_BASE_URL").rstrip("/"),
             ragflow_api_key=_required_environment("RAGFLOW_API_KEY"),
             allowed_dataset_ids=allowed_dataset_ids,
             ragflow_timeout_seconds=timeout_seconds,

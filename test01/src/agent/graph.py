@@ -1,24 +1,23 @@
-"""LangGraph single-node graph template.
-
-Returns a predefined response. Replace logic and configuration as needed.
-"""
+"""通义千问与 RAGFlow 组成的 LangGraph ReAct Agent。"""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Annotated, Any, NotRequired, Protocol, TypedDict
+from typing import Annotated, Any, NotRequired, Protocol, TypedDict, cast
 
 from langchain.agents import AgentState, create_agent
 from langchain.agents.middleware import ModelRequest, dynamic_prompt, wrap_tool_call
 from langchain.chat_models import BaseChatModel
 from langchain.messages import ToolMessage
 from langchain.tools import ToolRuntime, tool
+from langchain_core.runnables import RunnableLambda
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, Field, field_validator
+from pydantic.types import SecretStr
 
 from agent.configuration import Settings
 from agent.ragflow import DatasetInfo, RAGFlowClient
@@ -47,22 +46,18 @@ class DatasetCatalogError(RuntimeError):
 class CatalogClient(Protocol):
     """目录加载节点依赖的最小客户端协议。"""
 
-    async def list_datasets(
-        self, page_size: int = 100
-    ) -> tuple[DatasetInfo, ...]:
+    async def list_datasets(self, page_size: int = 100) -> tuple[DatasetInfo, ...]:
         """返回知识库目录。"""
 
 
 def create_dataset_loader(
     client: CatalogClient,
     allowed_dataset_ids: tuple[str, ...],
-) -> Callable[[RagAgentState], Awaitable[dict[str, object]]]:
+) -> Callable[[RagAgentState], Awaitable[dict[str, Any]]]:
     """创建每个会话只加载一次允许知识库的节点。"""
     allowed = frozenset(allowed_dataset_ids)
 
-    async def load_dataset_catalog(
-        state: RagAgentState,
-    ) -> dict[str, object]:
+    async def load_dataset_catalog(state: RagAgentState) -> dict[str, Any]:
         if state.get("dataset_catalog"):
             return {}
 
@@ -170,9 +165,7 @@ def create_ragflow_search_tool(client: RAGFlowClient) -> BaseTool:
             else allowed_ids
         )
         unknown_ids = [
-            dataset_id
-            for dataset_id in selected_ids
-            if dataset_id not in allowed_ids
+            dataset_id for dataset_id in selected_ids if dataset_id not in allowed_ids
         ]
         if unknown_ids:
             raise ValueError(f"未知的 dataset_id：{', '.join(unknown_ids)}")
@@ -212,7 +205,7 @@ def create_ragflow_search_tool(client: RAGFlowClient) -> BaseTool:
 @dynamic_prompt
 def dataset_prompt(request: ModelRequest) -> str:
     """在每次模型调用前注入当前会话知识库目录。"""
-    return build_agent_prompt(request.state)
+    return build_agent_prompt(cast(RagAgentState, request.state))
 
 
 @wrap_tool_call
@@ -232,7 +225,7 @@ def create_qwen_model(settings: Settings) -> ChatOpenAI:
     """创建支持 tool calling 的通义千问聊天模型。"""
     return ChatOpenAI(
         model=settings.qwen_model,
-        api_key=settings.dashscope_api_key,
+        api_key=SecretStr(settings.dashscope_api_key),
         base_url=settings.dashscope_base_url,
         timeout=30.0,
         max_retries=2,
@@ -263,13 +256,13 @@ def create_graph(
     )
 
     builder = StateGraph(RagAgentState)
-    builder.add_node(
-        "load_dataset_catalog",
+    dataset_loader = RunnableLambda(
         create_dataset_loader(
             ragflow_client,
             settings.allowed_dataset_ids,
-        ),
+        )
     )
+    builder.add_node("load_dataset_catalog", dataset_loader)
     builder.add_node("react_agent", react_agent)
     builder.add_edge(START, "load_dataset_catalog")
     builder.add_edge("load_dataset_catalog", "react_agent")

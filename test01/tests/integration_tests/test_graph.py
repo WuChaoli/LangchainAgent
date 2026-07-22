@@ -23,9 +23,7 @@ class FakeRAGFlowClient:
 
     async def list_datasets(self, page_size: int = 100) -> tuple[DatasetInfo, ...]:
         self.list_calls += 1
-        return (
-            DatasetInfo(id="manual", name="运维手册", description="部署说明"),
-        )
+        return (DatasetInfo(id="manual", name="运维手册", description="部署说明"),)
 
     async def retrieve(self, **kwargs: Any) -> RetrievalResult:
         self.retrieve_calls.append(kwargs)

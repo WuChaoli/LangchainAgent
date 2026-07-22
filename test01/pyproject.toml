@@ -52,6 +52,8 @@ lint.ignore = [
     "UP035",
     # Relax the convention by _not_ requiring documentation for every function parameter.
     "D417",
+    # 中文句号不被 pydocstyle 的英文句末规则识别。
+    "D415",
     "E501",
 ]
 [tool.ruff.lint.per-file-ignores]
