@@ -32,7 +32,8 @@
 ├─ ci-cd-spec.md
 ├─ debug-spec.md
 ├─ observability-spec.md
-└─ architecture-spec.md
+├─ architecture-spec.md
+└─ harness-spec.md
 ```
 
 项目规范目录同样采用平铺结构：
@@ -60,7 +61,9 @@
 ├─ observability-spec.md           -> ~/.agents/specs/observability-spec.md
 ├─ observability-spec.project.md
 ├─ architecture-spec.md            -> ~/.agents/specs/architecture-spec.md
-└─ architecture-spec.project.md
+├─ architecture-spec.project.md
+├─ harness-spec.md                 -> ~/.agents/specs/harness-spec.md
+└─ harness-spec.project.md
 ```
 
 固定命名约定：
@@ -71,7 +74,7 @@
 ```
 
 无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的补充或
-显式覆盖。当前只有十一组规范，不为每类规范创建单独目录。只有某一领域需要拆成
+显式覆盖。当前只有十二组规范，不为每类规范创建单独目录。只有某一领域需要拆成
 三个以上独立文件时，才单独设计子目录迁移。
 
 ## 3. 规范职责与优先级
@@ -128,6 +131,7 @@
 | `debug-spec` | 复现、证据收集、假设验证、临时日志和根因修复 |
 | `observability-spec` | 日志、指标、Trace、数据流、性能测量和按需 Profiling |
 | `architecture-spec` | 组件边界、依赖方向、契约、装配、公共 API 和数据流 |
+| `harness-spec` | Agent 的仓库知识、环境、工具、开发、测试、观测、评审和交付闭环 |
 
 边界约定：
 
@@ -142,6 +146,8 @@
 - 跨语言组件、依赖方向、Composition Root 和接口契约属于
   `architecture-spec`；Python 中的 Protocol、ABC、`__init__.py`、`__all__`
   和下划线命名实现规则属于 `python-spec`。
+- 各领域规则规定“应该怎样做”；`harness-spec` 检查 Agent 是否能够发现、调用和
+  验证这些能力，不复制其他规范正文。
 - Python docstring 规则属于 `python-spec`；Markdown 和项目文档属于
   `documentation-spec`。
 
@@ -167,6 +173,12 @@
 | `interface` | 新增或修改公共接口、Protocol、ABC、工厂或依赖注入 | `architecture-spec`、`python-spec` |
 | `public-api` | 修改 `__init__.py`、`__all__` 或稳定导出 | `architecture-spec`、`python-spec` |
 | `data-flow` | 修改跨组件数据转换或副作用路径 | `architecture-spec`、`observability-spec` |
+| `harness` | 审查或建设 Agent 仓库工作闭环 | `harness-spec`、`security-spec` |
+| `tooling` | 新增、移除或评估 Skill、Agent、MCP、LSP 或代码智能工具 | `harness-spec`、`security-spec` |
+| `agent-design` | 新增或调整可复用 Agent 角色 | `harness-spec`、`architecture-spec` |
+| `environment` | 修改初始化、worktree、环境变量或本地服务生命周期 | `harness-spec`、对应语言规范 |
+| `developer-experience` | 改进仓库命令入口或 Agent 开发体验 | `harness-spec` |
+| `agent-observability` | 让 Agent 获取运行时反馈或工具健康状态 | `harness-spec`、`observability-spec` |
 
 Agent 根据实际操作而非用户措辞识别能力标签。任务范围扩大时增量读取新增命中的
 规范，不要求在任务开始时加载所有潜在规范。跨领域任务应并行读取所有已经确认相关
@@ -221,7 +233,7 @@ AGENTS.md
 .spec/*-spec.md
 ```
 
-`.gitignore` 使用十一条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
+`.gitignore` 使用十二条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
 或维护操作不得忽略 `*.project.md`。
 
 Windows 创建文件软链接可能需要开发者模式或相应权限。软链接创建失败时，初始化
@@ -374,10 +386,10 @@ broken_references: <count>
 实施完成必须验证：
 
 - AGENTS.md 实际加载链和字节预算正常。
-- 十一组项目规范和任务映射存在。
-- 十一个通用链接都指向 `~/.agents/specs/` 中的对应文件。
+- 十二组项目规范和任务映射存在。
+- 十二个通用链接都指向 `~/.agents/specs/` 中的对应文件。
 - 从项目链接读取的内容与用户级源文件一致。
-- `.gitignore` 只忽略十一个通用链接，不忽略项目规范。
+- `.gitignore` 只忽略十二个通用链接，不忽略项目规范。
 - Git 差异不包含通用规范正文或软链接。
 - 通用链接缺失时，AGENTS.md 明确要求警告降级。
 - 默认测试使用 Mock/Fake 模型和外部服务节点。
@@ -386,7 +398,7 @@ broken_references: <count>
 - `agents-md-spec` 自身验证和测试通过。
 - 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
 
-## 13. 十一类规范的内容决策
+## 13. 十二类规范的内容决策
 
 ### 13.1 Python
 
@@ -552,3 +564,159 @@ Wrapper/装饰器 → 重复的耗时、状态和错误统计
   边界时需要设计说明。
 - 当前不单独创建 `interface-design-spec`；多语言 SDK、OpenAPI、GraphQL、
   Protobuf、公共事件或跨服务版本治理出现后再拆分。
+
+### 13.12 Harness
+
+Harness 是使 Agent 能够安全、可重复、可验证地完成仓库任务的一组能力系统，
+包括仓库知识、执行入口、开发环境、代码智能、测试反馈、运行时观测、任务编排、
+安全边界和持续治理。它负责检查 Agent 是否能够发现、调用和验证其他规范定义的
+能力，不复制 Python、测试、调试、可观测性、CI/CD 或 PR 规范正文。
+
+完整闭环为：
+
+```text
+理解任务 → 定位事实 → 制定方案 → 隔离开发 → 实现修改 → 运行验证
+→ 观察真实行为 → 独立审查 → 交付变更 → 复验 Harness
+```
+
+Harness 审查采用四阶段门禁：
+
+1. `audit`：只读审查、评分和建议，不修改仓库或用户环境。
+2. `approve`：用户选择允许实施的建议和授权范围。
+3. `apply`：由主 Agent 或其他执行 Agent 完成修改；审查 Agent 不参与修改。
+4. `validate`：创建新的只读审查 Agent 独立复验，不由修改执行者自证完成。
+
+#### 13.12.1 Harness 能力范围
+
+完整审查覆盖：
+
+- 仓库知识与导航：AGENTS、`.spec/`、架构、事实来源和任务路由。
+- 环境与隔离：初始化、锁定依赖、环境变量、worktree、端口、进程和清理。
+- 代码智能：文本搜索、Git、LSP、Serena、结构图谱、影响面分析和降级路径。
+- 开发与测试：格式、Lint、类型、测试分层、Mock/Fake 和真实集成测试。
+- 运行与观测：启动、健康检查、日志、指标、Trace、Profiling 和 UI 反馈。
+- Review 与交付：自审、独立审查、CI、PR、反馈循环和合并条件。
+- Agent 能力治理：Spec、Skill、临时 Subagent、永久 Agent 定义和 MCP 的适配性。
+- 安全与维护：凭据、权限、网络、工具来源、版本、健康检查和定期清理。
+
+工具数量不代表成熟度。只有工具补足了已确认的能力缺口，具备明确触发场景、
+健康检查、权限边界、降级路径和收益证据时才计入有效能力。缺少 Serena、MCP 或
+专用 Agent 不机械扣分；重复、冲突、失效或权限过大的工具需要扣分。
+
+重复能力按以下顺序选择最小载体：
+
+```text
+长期原则 → Spec
+稳定重复流程 → Skill
+独立上下文、判断或权限 → 临时 Subagent
+高频且输出契约稳定的独立角色 → 永久 Agent 定义
+仓库与 Agent 都缺少的外部能力 → MCP/LSP/其他 Tool
+```
+
+当前不建设 `skill-up-agent`，不读取或分析历史 Session，也不建立经验库。以后只有
+经过独立设计和授权，才能增加跨 Session 经验提取能力。
+
+#### 13.12.2 harness-auditor
+
+建立用户级可复用的 `harness-auditor` 角色定义，执行实例按需临时创建，任务结束
+后退出，不作为常驻进程。它严格只读，负责：
+
+- 扫描当前仓库与生效规范。
+- 运行非破坏性诊断、测试和工具健康检查。
+- 判断典型任务是否形成完整反馈链。
+- 输出证据、评分、成熟度、能力缺口、优先级、成本和建议。
+- 为用户批准的建议生成可派发实施任务和验收条件。
+
+它不得安装 MCP、修改用户级 Codex 配置、创建 Skill 或永久 Agent、启动长期后台
+服务、修改仓库文件或自动修复问题。用户批准后，修改由主 Agent、Testing Agent、
+Security Agent 或其他明确负责的执行 Agent 完成。修改完成后必须创建新的
+`harness-auditor` 实例独立复验。
+
+Harness 审查按需触发：
+
+- 仓库第一次接入 Agent 工作流时运行完整审查。
+- 用户明确要求时运行。
+- 新增语言、服务、数据库、部署目标或重大架构调整后审查相关维度。
+- 同类环境或工具问题连续出现时运行定向审查。
+- 新增、移除或大幅修改 Skill、Agent、MCP/LSP 后重新审查。
+- Harness 修改完成后强制独立复验。
+- 日常小型开发任务不自动运行完整审查。
+- 可以按月运行轻量健康检查，但不得自动修改。
+
+支持三种审查范围：
+
+| 模式 | 用途 |
+|---|---|
+| `quick` | 链接、命令、工具连接、环境和关键入口健康检查 |
+| `targeted` | 只审查测试、CI、Serena、观测等指定能力 |
+| `full` | 完整评分、任务闭环演练和改进路线图 |
+
+#### 13.12.3 Serena 与 worktree
+
+Windows 上 Serena 默认使用预先启动的 Streamable HTTP 服务。Codex MCP 配置只
+连接 URL 并验证服务，不通过 stdio 为每个 Codex 窗口或 Subagent 启动独立 Serena
+进程。
+
+项目分配固定基础端口，并为每个并行 worktree 从项目端口段分配独立实例，避免
+Serena 读取错误工作副本。每个实例记录项目或 worktree 绝对路径、端口、PID、
+Serena 版本和启动时间。生命周期入口至少提供 `start`、`stop`、`status` 和
+`doctor`：
+
+- 服务只监听 `127.0.0.1`。
+- 启动前检查端口、进程身份和目标工作副本。
+- 正确实例已运行时复用；端口被其他程序或其他工作副本占用时明确失败。
+- `start` 幂等，`stop` 只终止 PID 与工作副本身份同时匹配的实例。
+- Codex 连接失败时明确警告，并降级到可用的 LSP、`rg`、Git 和直接文件读取。
+- 不提交 PID、临时状态或运行时日志。
+- 固定 Serena 版本，不在每次 Codex 启动时下载或解析浮动版本。
+- Dashboard 默认关闭；启用时使用独立端口。
+
+#### 13.12.4 Harness 评分与成熟度
+
+Harness 使用独立的八维 100 分模型，不替代 `agents-md-spec` 的六维治理评分：
+
+| 维度 | 权重 |
+|---|---:|
+| 知识与导航 | 15 |
+| 环境与隔离 | 15 |
+| 代码智能 | 10 |
+| 开发与测试 | 15 |
+| 运行与观测 | 15 |
+| Review 与交付 | 15 |
+| Agent 能力治理 | 10 |
+| 安全与维护 | 5 |
+
+成熟度等级：
+
+| 等级 | 分数 | 状态 |
+|---|---:|---|
+| L0 不可执行 | 0–39 | 依赖人工口述，无法稳定建立环境或验证 |
+| L1 可开发 | 40–59 | 能修改和运行基础检查，但闭环不稳定 |
+| L2 可验证 | 60–74 | 环境、静态检查和默认测试可重复 |
+| L3 可观测 | 75–84 | 能运行系统并观察关键行为和数据流 |
+| L4 可交付 | 85–94 | 能完成独立审查、CI、PR 和反馈迭代 |
+| L5 自维护 | 95–100 | 能持续发现 Harness 漂移并机械治理 |
+
+关键链路失败必须限制最高成熟度：
+
+| 问题 | 上限 |
+|---|---|
+| 无法从干净环境初始化 | L0 |
+| 没有可执行测试或确定性反馈 | L1 |
+| 默认测试意外访问真实外部服务 | L1 |
+| 无法启动或观察目标系统 | L2 |
+| Serena 进程无界增长或项目身份不明确 | L2 |
+| 多个 worktree 共用错误 Serena 实例 | L2 |
+| 没有独立 Review、CI 门禁或可评审 PR | L3 |
+| Harness 修改后没有独立复验 | L4 |
+| Harness 漂移完全依赖人工发现 | L4 |
+| MCP 可访问敏感资源且无权限边界 | 总分最高 50 |
+
+除总分外，`full` 审查必须报告典型任务的 `pass`、`partial`、`fail` 或
+`not_applicable` 状态。至少覆盖功能开发、Bug 修复、重构、外部集成、性能诊断和
+PR 交付。`quick` 不更新正式总分，`targeted` 只更新相关维度，只有 `full` 更新
+正式成熟度。
+
+每个发现使用 `HAR-###`，并包含维度、证据等级、严重度、证据、影响、扣分、建议、
+授权要求、验收标准和建议执行者。同一根因只扣一次；不适用项从分母移除后归一化；
+文档声明不能代替真实命令、文件和运行证据。
