@@ -12,9 +12,9 @@ __pycache__/
 **/.env
 .langgraph_api/
 **/.langgraph_api/
+.superpowers/
 
 # Packaging output
 *.egg-info/
 build/
 dist/
-
