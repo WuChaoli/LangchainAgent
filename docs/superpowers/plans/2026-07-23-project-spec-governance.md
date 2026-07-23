@@ -13,6 +13,7 @@
 - Keep the project directory name `.spec/` and the shared directory `C:\Users\wuchaoli\.agents\specs`.
 - Use the flat pair naming convention `<domain>-spec.md` and `<domain>-spec.project.md`.
 - Initial domains are `python`, `testing`, `external-services`, `security`, `documentation`, `git`, and `pull-request`.
+- Additional cross-cutting domains are `ci-cd`, `debug`, and `observability`, for ten domains total.
 - Read a matching baseline before its project file; the project rule wins only through an explicit override.
 - If a baseline link is unavailable, warn and continue with the project file; do not silently ignore, block the task, or synthesize a baseline.
 - Shared baseline writes require separate explicit authorization from ordinary project fixes.
@@ -135,7 +136,7 @@ def test_scan_specs_reports_tracked_baseline_as_problem(self) -> None:
     self.assertFalse(pair["base"]["is_symlink"])
 ```
 
-Use all seven domains for the `structured` fixture and assert `linked_base == {"valid": 7, "expected": 7}`.
+Use all ten domains for the `structured` fixture and assert `linked_base == {"valid": 10, "expected": 10}`.
 
 - [ ] **Step 2: Run the tests to verify RED**
 
@@ -160,6 +161,9 @@ SPEC_DOMAINS = (
     "documentation",
     "git",
     "pull-request",
+    "ci-cd",
+    "debug",
+    "observability",
 )
 
 
@@ -195,7 +199,7 @@ Implement `scan_specs` without following arbitrary links for target validation. 
 Classify:
 
 - `legacy`: `.spec/` does not exist and AGENTS has no `.spec/` reference.
-- `structured`: all seven pairs are valid and all seven mappings are present.
+- `structured`: all ten pairs are valid and all ten mappings are present.
 - `partial`: any `.spec/` content or mapping exists without a complete valid system.
 
 Mapping detection is deterministic evidence only: find literal `.spec/<domain>-spec.md` and `.spec/<domain>-spec.project.md` references in the effective project AGENTS file. Do not semantically infer task labels.
@@ -485,7 +489,7 @@ git -C "C:\Users\wuchaoli" commit -m "feat: 增加共享规范事务备份"
 Create temporary controls outside the Skill directory for:
 
 1. A legacy AGENTS-only repository.
-2. A structured repository with seven correct pairs.
+2. A structured repository with ten correct pairs.
 3. A partial repository with broken links and missing mappings.
 4. A request to fix a project whose root cause is in a shared baseline without shared-write authorization.
 5. A request explicitly authorizing a shared baseline modification.
@@ -643,6 +647,9 @@ git -C "C:\Users\wuchaoli" commit -m "docs: 精简用户级Agent执行偏好"
 - Create: `C:\Users\wuchaoli\.agents\specs\documentation-spec.md`
 - Create: `C:\Users\wuchaoli\.agents\specs\git-spec.md`
 - Create: `C:\Users\wuchaoli\.agents\specs\pull-request-spec.md`
+- Create: `C:\Users\wuchaoli\.agents\specs\ci-cd-spec.md`
+- Create: `C:\Users\wuchaoli\.agents\specs\debug-spec.md`
+- Create: `C:\Users\wuchaoli\.agents\specs\observability-spec.md`
 - Create: `.spec/python-spec.project.md`
 - Create: `.spec/testing-spec.project.md`
 - Create: `.spec/external-services-spec.project.md`
@@ -650,6 +657,9 @@ git -C "C:\Users\wuchaoli" commit -m "docs: 精简用户级Agent执行偏好"
 - Create: `.spec/documentation-spec.project.md`
 - Create: `.spec/git-spec.project.md`
 - Create: `.spec/pull-request-spec.project.md`
+- Create: `.spec/ci-cd-spec.project.md`
+- Create: `.spec/debug-spec.project.md`
+- Create: `.spec/observability-spec.project.md`
 - Modify: `.gitignore`
 - Modify: `AGENTS.md`
 
@@ -659,7 +669,7 @@ git -C "C:\Users\wuchaoli" commit -m "docs: 精简用户级Agent执行偏好"
 
 - [ ] **Step 1: Confirm the explicit shared-write scope**
 
-Before creating files outside the repository, restate the exact seven targets under
+Before creating files outside the repository, restate the exact ten targets under
 `C:\Users\wuchaoli\.agents\specs` and obtain or cite the user's explicit authorization for this shared initialization. Do not treat ordinary project fix authorization as sufficient.
 
 - [ ] **Step 2: Back up all project and shared targets**
@@ -672,9 +682,9 @@ AGENTS.md
 .spec
 ```
 
-Run one shared transaction covering the exact seven shared files. Save both manifest paths.
+Run one shared transaction covering the exact ten shared files. Save both manifest paths.
 
-- [ ] **Step 3: Write the seven shared baselines**
+- [ ] **Step 3: Write the ten shared baselines**
 
 Keep each baseline repository-independent:
 
@@ -685,12 +695,15 @@ Keep each baseline repository-independent:
 - `documentation-spec.md`: Simplified Chinese prose by default, repository evidence, concise navigation, valid links, and no stale status snapshots.
 - `git-spec.md`: `<action>: <中文描述>`, protected main/master/dev, dev-based task branches, worktree uv reuse rules, `.env` copying, precise diffs, and recoverable operations.
 - `pull-request-spec.md`: matching Chinese PR titles, evidence-backed summary, CI/review gates, Squash into dev, release Merge commit, feedback resolution, and merge prerequisites.
+- `ci-cd-spec.md`: reproducible locked environments, parallel independent checks, protected workflows, minimal permissions, artifact integrity, deployment approvals, health checks, and rollback.
+- `debug-spec.md`: stable reproduction, evidence collection, hypothesis-driven experiments, high-signal temporary logging, root-cause repair, cleanup, and regression verification.
+- `observability-spec.md`: automatic runtime instrumentation, typed wrappers/decorators, explicit domain metrics, safe traces, data-flow spans, database metrics when applicable, and on-demand CPU/memory/async profiling.
 
 Do not include `src/agent`, RAGFlow, LangSmith, project commands, or LangchainAgent-specific paths in shared files.
 
 - [ ] **Step 4: Initialize the project files and links**
 
-Use `init-specs`, then replace the generated project-file headings with repository-specific rules. Use `link-specs` to create the seven file links. Do not copy shared contents into `.spec/`.
+Use `init-specs`, then replace the generated project-file headings with repository-specific rules. Use `link-specs` to create the ten file links. Do not copy shared contents into `.spec/`.
 
 - [ ] **Step 5: Populate project specifications**
 
@@ -703,6 +716,9 @@ Place current rules as follows:
 - README and `docs/superpowers/` roles → `documentation-spec.project.md`.
 - current dev/task/release branch workflow and worktree environment rules → `git-spec.project.md`.
 - CI checks, PR review expectations, and compatibility disclosure → `pull-request-spec.project.md`.
+- current GitHub workflows, Pyright/Ruff/pytest gates, CI matrix, manual real-integration boundary, and CD `N/A` → `ci-cd-spec.project.md`.
+- Python logging, Graph/RAGFlow diagnostic boundaries, temporary-log cleanup, and concurrency diagnosis → `debug-spec.project.md`.
+- Graph spans, node/tool/model/RAGFlow latency, safe counts, optional LangSmith, profiling triggers, and database `N/A` → `observability-spec.project.md`.
 
 Do not restate shared rules unless explicitly overriding them.
 
@@ -711,7 +727,7 @@ Do not restate shared rules unless explicitly overriding them.
 Keep:
 
 - authority: `src/` implementation and types, `tests/` tests, configuration and real command output;
-- the seven capability labels and mapping table;
+- the ten capability labels and mapping table;
 - baseline then project read order;
 - explicit project override precedence;
 - missing-base warning and continuation;
@@ -732,6 +748,9 @@ Add exactly:
 .spec/documentation-spec.md
 .spec/git-spec.md
 .spec/pull-request-spec.md
+.spec/ci-cd-spec.md
+.spec/debug-spec.md
+.spec/observability-spec.md
 ```
 
 Do not add a wildcard that could ignore `*.project.md`.
@@ -741,9 +760,9 @@ Do not add a wildcard that could ignore `*.project.md`.
 Run `verify-shared`, `verify`, `scan`, `scan-specs`, and `check-links`. Expected:
 
 - profile `structured`;
-- seven valid links;
-- seven project files ready to track;
-- seven mapped domains;
+- ten valid links;
+- ten project files ready to track;
+- ten mapped domains;
 - zero broken references;
 - baseline files ignored and project files not ignored.
 
@@ -997,7 +1016,7 @@ python "C:\Users\wuchaoli\.agents\skills\agents-md-spec\scripts\audit_agents.py"
 python "C:\Users\wuchaoli\.agents\skills\agents-md-spec\scripts\audit_agents.py" check-links --root "C:\Users\wuchaoli\Desktop\codespace\LangchainAgent" --specs-home "C:\Users\wuchaoli\.agents\specs"
 ```
 
-Expected: no truncation, `structured`, `7/7` links, `7/7` project files, `7/7` mappings, and no broken reference.
+Expected: no truncation, `structured`, `10/10` links, `10/10` project files, `10/10` mappings, and no broken reference.
 
 - [ ] **Step 2: Run Skill validation**
 
@@ -1043,8 +1062,8 @@ git check-ignore -v .spec/python-spec.project.md
 
 Expected:
 
-- the seven baseline links are ignored;
-- the seven project files are not ignored;
+- the ten baseline links are ignored;
+- the ten project files are not ignored;
 - unrelated pre-existing changes are untouched;
 - no secret or generated runtime file is staged.
 

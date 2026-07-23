@@ -28,7 +28,10 @@
 ├─ security-spec.md
 ├─ documentation-spec.md
 ├─ git-spec.md
-└─ pull-request-spec.md
+├─ pull-request-spec.md
+├─ ci-cd-spec.md
+├─ debug-spec.md
+└─ observability-spec.md
 ```
 
 项目规范目录同样采用平铺结构：
@@ -48,7 +51,13 @@
 ├─ git-spec.md                     -> ~/.agents/specs/git-spec.md
 ├─ git-spec.project.md
 ├─ pull-request-spec.md            -> ~/.agents/specs/pull-request-spec.md
-└─ pull-request-spec.project.md
+├─ pull-request-spec.project.md
+├─ ci-cd-spec.md                   -> ~/.agents/specs/ci-cd-spec.md
+├─ ci-cd-spec.project.md
+├─ debug-spec.md                   -> ~/.agents/specs/debug-spec.md
+├─ debug-spec.project.md
+├─ observability-spec.md           -> ~/.agents/specs/observability-spec.md
+└─ observability-spec.project.md
 ```
 
 固定命名约定：
@@ -59,7 +68,7 @@
 ```
 
 无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的补充或
-显式覆盖。当前只有七组规范，不为每类规范创建单独目录。只有某一领域需要拆成
+显式覆盖。当前只有十组规范，不为每类规范创建单独目录。只有某一领域需要拆成
 三个以上独立文件时，才单独设计子目录迁移。
 
 ## 3. 规范职责与优先级
@@ -112,6 +121,9 @@
 | `documentation-spec` | 文档语言、结构、事实核验、链接和更新要求 |
 | `git-spec` | commit、branch、worktree、merge、tag、恢复和脏工作区 |
 | `pull-request-spec` | PR 描述、审查、CI 门禁、反馈处理和合并条件 |
+| `ci-cd-spec` | Workflow、自动检查、制品、部署环境和回滚 |
+| `debug-spec` | 复现、证据收集、假设验证、临时日志和根因修复 |
+| `observability-spec` | 日志、指标、Trace、数据流、性能测量和按需 Profiling |
 
 边界约定：
 
@@ -120,6 +132,9 @@
 - 凭据、授权和网络安全边界属于 `security-spec`，不复制到其他规范。
 - 本地版本控制操作属于 `git-spec`。
 - PR 质量、审查和合并条件属于 `pull-request-spec`。
+- Workflow、缓存、CI 门禁实现、制品和部署属于 `ci-cd-spec`。
+- 问题定位方法、实验过程和临时诊断信息属于 `debug-spec`。
+- 持续日志、指标、Trace、数据流和性能证据属于 `observability-spec`。
 - Python docstring 规则属于 `python-spec`；Markdown 和项目文档属于
   `documentation-spec`。
 
@@ -137,6 +152,10 @@
 | `git` | commit、branch、worktree、merge、rebase、tag 或 release | `git-spec` |
 | `review.pr` | 创建、更新、审查或合并 PR | `pull-request-spec`、`git-spec` |
 | `security` | 凭据、权限、输入、网络、依赖、安全边界或敏感数据 | `security-spec` |
+| `ci-cd` | 修改 Workflow、检查门禁、缓存、制品、部署或发布自动化 | `ci-cd-spec`、`security-spec` |
+| `debug` | 排查 Bug、失败测试、异常、竞态或环境问题 | `debug-spec` |
+| `observability` | 修改日志、指标、Trace 或 Profiling | `observability-spec`、`security-spec` |
+| `performance` | 检测或优化延迟、吞吐、并发、数据库或资源使用 | `observability-spec`、`testing-spec` |
 
 Agent 根据实际操作而非用户措辞识别能力标签。任务范围扩大时增量读取新增命中的
 规范，不要求在任务开始时加载所有潜在规范。跨领域任务应并行读取所有已经确认相关
@@ -191,7 +210,7 @@ AGENTS.md
 .spec/*-spec.md
 ```
 
-`.gitignore` 使用七条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
+`.gitignore` 使用十条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
 或维护操作不得忽略 `*.project.md`。
 
 Windows 创建文件软链接可能需要开发者模式或相应权限。软链接创建失败时，初始化
@@ -344,10 +363,10 @@ broken_references: <count>
 实施完成必须验证：
 
 - AGENTS.md 实际加载链和字节预算正常。
-- 七组项目规范和任务映射存在。
-- 七个通用链接都指向 `~/.agents/specs/` 中的对应文件。
+- 十组项目规范和任务映射存在。
+- 十个通用链接都指向 `~/.agents/specs/` 中的对应文件。
 - 从项目链接读取的内容与用户级源文件一致。
-- `.gitignore` 只忽略七个通用链接，不忽略项目规范。
+- `.gitignore` 只忽略十个通用链接，不忽略项目规范。
 - Git 差异不包含通用规范正文或软链接。
 - 通用链接缺失时，AGENTS.md 明确要求警告降级。
 - 默认测试使用 Mock/Fake 模型和外部服务节点。
@@ -356,7 +375,7 @@ broken_references: <count>
 - `agents-md-spec` 自身验证和测试通过。
 - 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
 
-## 13. 七类规范的内容决策
+## 13. 十类规范的内容决策
 
 ### 13.1 Python
 
@@ -449,3 +468,51 @@ LangchainAgent 将核心 `create_graph` 调整为要求显式传入模型和 RAG
 - release PR 可以使用 Merge commit，保留清晰版本边界。
 - Draft PR 可以携带未通过项，完成状态 PR 不得隐藏失败验证。
 - hotfix 合并主分支后必须通过 PR 同步到 `dev`。
+
+### 13.8 CI/CD
+
+- PR、受保护分支、手动和定时 Workflow 分别定义用途，不能通过修改触发条件绕过
+  门禁。
+- Python 使用 `uv sync --locked`，Node 工具使用 `npm ci`；可执行工具版本必须
+  固定。
+- 独立检查可以并行，安装、构建、发布和部署保持明确依赖顺序。
+- 默认 CI 不运行真实外部服务测试，`real_integration` 只在受控手动流程中运行。
+- Workflow 使用最小权限，不向不可信 PR 暴露 Secret。
+- 发布只使用已经通过 CI 的制品，生产部署需要保护环境、健康检查和回滚方案。
+- LangchainAgent 当前只有 CI，没有部署目标；CD 在项目规范中标记为 `N/A`，
+  不创建虚假部署流程。
+
+### 13.9 Debug
+
+- 调试遵循“稳定复现 → 收集证据 → 提出假设 → 单变量实验 → 根因修复 →
+  回归验证”。
+- 优先建立失败测试；不能稳定复现时不根据单次现象直接修改生产代码。
+- 日志放在外部调用、状态转换、关键分支、重试、异常转换和并发生命周期边界，
+  不在每个函数机械添加。
+- 调试期间允许临时日志，任务完成前删除只服务本次定位的输出。
+- 不提交临时 `print`、日志文件、无界 sleep、宽泛异常捕获或掩盖失败的重试。
+- 调试报告包含症状、根因、关键证据、修改、日志变化、回归测试和未确认范围。
+
+### 13.10 Observability
+
+采用分层组合：
+
+```text
+运行时自动插桩 → 通用 HTTP、数据库和框架 Trace
+Wrapper/装饰器 → 重复的耗时、状态和错误统计
+显式业务埋点 → 数据规模、路由、状态、缓存和领域结果
+按需 Profiler → CPU、内存、async 和局部性能瓶颈
+```
+
+- 自动插桩负责技术调用广度，不能替代业务语义指标。
+- 装饰器只承担统一耗时、状态和错误，不能隐藏复杂控制流。
+- 领域指标在掌握含义的边界显式记录，不记录完整 Prompt、私有正文和高基数标签。
+- 数据流使用安全 trace/request/thread ID，记录节点、父子 Span、耗时、状态和安全
+  计数。
+- 性能优化使用相同输入规模、环境、并发、冷/热状态和重复次数进行前后对比，
+  不能凭一次运行声称提升。
+- 数据库项目按需观察查询延迟、慢查询、连接池、事务、锁等待、吞吐和查询计划；
+  LangchainAgent 不直接访问数据库，因此该部分在项目规范中为 `N/A`。
+- LangchainAgent 只观测 RAGFlow HTTP 延迟、分页、错误和结果规模，不推断其内部
+  数据库瓶颈。
+- 可观测性上报失败默认不能破坏核心业务，所有观测方式必须支持关闭、测试和脱敏。
