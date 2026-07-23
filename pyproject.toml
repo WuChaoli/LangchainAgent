@@ -1,14 +1,61 @@
 [project]
 name = "langchainagent"
 version = "0.1.0"
-description = "Add your description here"
+description = "LangGraph agents with reusable tools and integrations."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
-    "agent",
+    "httpx>=0.28.1",
     "langchain>=1.3.14",
-    "langgraph-cli[inmem]>=0.4.31",
+    "langchain-openai>=1.1.10",
+    "langgraph>=1.0.0",
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.0.1",
+    "pyyaml>=6.0.2",
 ]
 
-[tool.uv.sources]
-agent = { path = "test01", editable = true }
+[build-system]
+requires = ["setuptools>=73.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"agent.prompts" = ["*.yaml"]
+
+[tool.ruff]
+lint.select = [
+    "E",
+    "F",
+    "I",
+    "D",
+    "D401",
+    "T201",
+    "UP",
+]
+lint.ignore = [
+    "UP006",
+    "UP007",
+    "UP035",
+    "D417",
+    "D415",
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "UP"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[dependency-groups]
+dev = [
+    "anyio>=4.7.0",
+    "langgraph-cli[inmem]>=0.4.31",
+    "mypy>=1.13.0",
+    "pytest>=9.0.3",
+    "ruff>=0.8.2",
+    "types-pyyaml>=6.0.12.20250516",
+]

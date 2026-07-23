@@ -1,0 +1,9 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "dependencies": ["."],
+  "graphs": {
+    "rag_assistant": "./src/agent/agents/rag_assistant/graph.py:graph"
+  },
+  "env": ".env",
+  "image_distro": "wolfi"
+}

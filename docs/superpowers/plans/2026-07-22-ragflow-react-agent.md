@@ -1,5 +1,7 @@
 # RAGFlow ReAct Agent Implementation Plan
 
+> 更新说明（2026-07-22）：后续需求已调整为暂不考虑租户和权限。实现不再读取 `RAGFLOW_ALLOWED_DATASET_IDS`，而是在每个新会话中动态加载 RAGFlow 返回的全部知识库。本文后续出现的白名单步骤仅保留为原始实施记录，不代表当前行为。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在 `test01` 中实现一个使用通义千问、能够按会话发现允许知识库并调用 RAGFlow 检索的 LangChain ReAct Agent。
