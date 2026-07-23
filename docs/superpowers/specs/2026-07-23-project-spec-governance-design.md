@@ -355,3 +355,97 @@ broken_references: <count>
 - pytest、Ruff 和 mypy 通过。
 - `agents-md-spec` 自身验证和测试通过。
 - 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
+
+## 13. 七类规范的内容决策
+
+### 13.1 Python
+
+通用 Python 工具链固定为：
+
+```text
+uv → Python、虚拟环境和 Python 依赖
+Ruff → Formatter 和 Lint
+Pyright → 官方 npm 版本和静态类型检查
+```
+
+- Python 环境和依赖统一使用 `uv`，不直接用系统 Python 或 `pip install`
+  修改项目环境。
+- Python 修改后依次运行 Ruff Formatter、Ruff Format Check、Ruff Lint、
+  Pyright 和相关测试。
+- 官方 Pyright 通过 `package.json` 和 `package-lock.json` 固定版本，CI 使用
+  `npm ci`，验证使用 `npx --no-install pyright`，不临时下载未知版本。
+- Pyright 默认类型检查模式为 `standard`。新增生产代码必须进入 `strict`；
+  发生行为、接口或类型结构变化的存量模块应在本次修改中升级为 `strict`。
+- `[tool.pyright].strict` 作为过渡覆盖清单，只增不减。全部生产代码迁移后，
+  全局模式切换为 `strict` 并删除过渡清单。
+- 代码标识符和机器接口使用 English；注释、docstring 和说明默认使用简体中文。
+- 项目文件只保存版本、路径、检查范围、package data 和项目兼容性事实，不重复
+  通用风格。
+
+LangchainAgent 立即从 mypy 迁移到官方 Pyright 1.1.411，不保留两套主要类型
+检查门禁。
+
+### 13.2 Testing
+
+- 测试分为单元测试、Mock/Fake 集成测试、真实集成测试和端到端测试。
+- 默认验证只运行确定性的单元测试和 Mock/Fake 集成测试。
+- 模型、RAGFlow、LangSmith 和其他外部服务默认不得真实访问。
+- 真实集成测试统一使用 `@pytest.mark.real_integration`，默认命令使用
+  `-m "not real_integration"` 排除，只有明确授权时运行真实测试。
+- Bug 修复先建立稳定失败测试；新功能覆盖正常路径、关键边界和失败路径。
+
+### 13.3 External Services
+
+采用“生产工厂组装 + 显式依赖注入 + 最小 Protocol/必要 ABC”的组合：
+
+- Graph、节点和 Tool 不隐式创建外部依赖。
+- composition root 创建真实模型和外部客户端。
+- 测试通过相同参数注入 Fake。
+- 调用方使用最小 Protocol 描述所需能力。
+- 只有多个实现需要共享状态、生命周期、公共实现或运行时实例化约束时才使用
+  ABC。
+- 不建立全局注册表或隐式真实/Fake 模式开关。
+- Fake 缺失时立即失败，不允许自动回退真实服务。
+
+LangchainAgent 将核心 `create_graph` 调整为要求显式传入模型和 RAGFlow Provider，
+并提供独立 `create_production_graph(settings)` 作为唯一真实装配入口。
+
+### 13.4 Security
+
+- 普通任务只扫描最终 Git diff 和本次目标文件中的凭据与敏感内容。
+- 安全审计、泄漏排查或用户明确要求时扫描整个仓库。
+- 默认测试不访问真实网络；真实访问必须在授权范围内并设置超时。
+- 不记录凭据、Authorization Header、完整 Prompt、私有文档正文或原始第三方
+  错误响应。
+- 危险文件系统、Git、外部写入和共享规范修改必须符合明确授权及事务边界。
+
+### 13.5 Documentation
+
+- 面向用户的文档、设计、计划和报告默认使用简体中文，代码/API/路径保留
+  English。
+- README、AGENTS、`.spec/`、架构文档、设计和实施计划各自保持单一职责。
+- 设计和计划实施完成后归档保留，以便追溯；历史文档不作为当前实现权威来源。
+- 命令、路径、版本和验证结果必须来自实际文件或真实执行。
+
+### 13.6 Git
+
+- Commit 固定使用 `<action>: <中文描述>`。
+- 允许的 action 为 `feat`、`fix`、`refactor`、`test`、`docs`、`style`、
+  `perf`、`build`、`ci`、`chore` 和 `revert`。
+- `main`、`master` 和 `dev` 均禁止直接 push 或本地 merge。
+- 日常任务从 `dev` 创建任务分支，通过 PR 合并回 `dev`。
+- 稳定版本通过 release PR 从 `dev` 合并到 `main/master`。
+- hotfix 也必须通过分支和 PR，并在合并主分支后同步回 `dev`。
+- 创建 worktree 时，相同 Python 和锁文件且没有并发依赖写入风险时复用原 uv
+  环境；有冲突风险时创建独立 `.venv`。
+- 创建 worktree 时复制已被忽略的 `.env`，不回显、覆盖、暂存或提交其中内容。
+
+### 13.7 Pull Request
+
+- PR 标题同样使用 `<action>: <中文描述>`。
+- PR 正文必须包含变更摘要、主要变更、真实验证、风险和未验证范围。
+- 进入 `dev` 和 `main/master` 的变更都必须通过 PR、required checks 和有效评审。
+- 普通任务 PR 合并到 `dev` 时统一使用 Squash merge。
+- release PR 可以使用 Merge commit，保留清晰版本边界。
+- Draft PR 可以携带未通过项，完成状态 PR 不得隐藏失败验证。
+- hotfix 合并主分支后必须通过 PR 同步到 `dev`。

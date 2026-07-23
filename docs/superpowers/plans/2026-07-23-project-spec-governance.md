@@ -21,6 +21,12 @@
 - Do not introduce markers, directory snapshots, sync protocols, or a second machine-readable routing manifest.
 - All writes must be preceded by a transaction backup; successful work removes the backup, and failed work restores before cleanup.
 - Keep existing `scan`, `backup`, `restore`, `cleanup`, and `verify` CLI behavior backward compatible.
+- Use official npm Pyright 1.1.411, pinned by `package.json` and `package-lock.json`; do not keep mypy as a second primary gate.
+- Pyright starts in `standard`; new or substantively modified production modules enter the monotonic `[tool.pyright].strict` list.
+- Real external tests use `@pytest.mark.real_integration` and remain excluded from default pytest.
+- External dependencies use production-factory composition, explicit injection, minimal Protocols, and ABC only for shared implementation or lifecycle.
+- Commits and PR titles use `<action>: <中文描述>`.
+- `main`, `master`, and `dev` accept changes only through tested and reviewed PRs.
 
 ---
 
@@ -211,7 +217,7 @@ Expected: all focused tests pass; all existing transaction and loading-chain tes
 git -C "C:\Users\wuchaoli" status --short -- ".agents/skills/agents-md-spec"
 git -C "C:\Users\wuchaoli" add -- ".agents/skills/agents-md-spec/scripts/audit_agents.py" ".agents/skills/agents-md-spec/tests/test_audit_agents.py"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "feat: inspect project spec governance"
+git -C "C:\Users\wuchaoli" commit -m "feat: 增加项目规范治理扫描"
 ```
 
 The Skill is owned by the Git repository rooted at `C:\Users\wuchaoli`; do not
@@ -361,7 +367,7 @@ Expected: all tests pass.
 ```powershell
 git -C "C:\Users\wuchaoli" add -- ".agents/skills/agents-md-spec/scripts/audit_agents.py" ".agents/skills/agents-md-spec/tests/test_audit_agents.py"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "feat: manage project spec links"
+git -C "C:\Users\wuchaoli" commit -m "feat: 增加项目规范链接维护"
 ```
 
 ---
@@ -456,7 +462,7 @@ Expected: no task-created backup remains.
 ```powershell
 git -C "C:\Users\wuchaoli" add -- ".agents/skills/agents-md-spec/scripts/audit_agents.py" ".agents/skills/agents-md-spec/tests/test_audit_agents.py"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "feat: back up shared specifications"
+git -C "C:\Users\wuchaoli" commit -m "feat: 增加共享规范事务备份"
 ```
 
 ---
@@ -558,7 +564,7 @@ Expected:
 ```powershell
 git -C "C:\Users\wuchaoli" add -- ".agents/skills/agents-md-spec"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "feat: govern project specification layers"
+git -C "C:\Users\wuchaoli" commit -m "feat: 扩展项目规范分层治理"
 ```
 
 Confirm the staged diff contains only `agents-md-spec`.
@@ -622,7 +628,7 @@ Delete the backup only after validation succeeds. On failure, restore, verify th
 ```powershell
 git -C "C:\Users\wuchaoli" add -- ".codex/AGENTS.md"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "docs: focus global agent preferences"
+git -C "C:\Users\wuchaoli" commit -m "docs: 精简用户级Agent执行偏好"
 ```
 
 ---
@@ -672,13 +678,13 @@ Run one shared transaction covering the exact seven shared files. Save both mani
 
 Keep each baseline repository-independent:
 
-- `python-spec.md`: English identifiers/APIs, Chinese comments/docstrings by default, typing, Google-style docstrings, minimal design, existing-style precedence, and verification.
-- `testing-spec.md`: test-first changes, unit/integration boundaries, deterministic Mock/Fake defaults, no real external access by default, and failure reproduction.
-- `external-services-spec.md`: adapter boundaries, timeout/error translation, replaceable model/service nodes, and explicit real-service modes.
+- `python-spec.md`: uv, Ruff Formatter/Lint, official pinned Pyright, progressive strict, English identifiers/APIs, Chinese comments/docstrings, typing, minimal design, and verification.
+- `testing-spec.md`: test-first changes, unit/Mock integration/real integration/E2E boundaries, deterministic Mock/Fake defaults, `real_integration`, and failure reproduction.
+- `external-services-spec.md`: composition root, explicit injection, minimal Protocols, conditional ABC, adapter boundaries, timeout/error translation, replaceable model/service nodes, and no real fallback from Fake.
 - `security-spec.md`: no credentials in source, least privilege, input validation, safe filesystem/network behavior, dependency review, and redacted logs.
 - `documentation-spec.md`: Simplified Chinese prose by default, repository evidence, concise navigation, valid links, and no stale status snapshots.
-- `git-spec.md`: preserve unrelated dirty work, precise diffs, recoverable operations, scoped commits, branch/worktree safety, and no destructive reset.
-- `pull-request-spec.md`: evidence-backed summary, CI/review gates, feedback resolution, compatibility disclosure, and merge prerequisites.
+- `git-spec.md`: `<action>: <中文描述>`, protected main/master/dev, dev-based task branches, worktree uv reuse rules, `.env` copying, precise diffs, and recoverable operations.
+- `pull-request-spec.md`: matching Chinese PR titles, evidence-backed summary, CI/review gates, Squash into dev, release Merge commit, feedback resolution, and merge prerequisites.
 
 Do not include `src/agent`, RAGFlow, LangSmith, project commands, or LangchainAgent-specific paths in shared files.
 
@@ -690,12 +696,12 @@ Use `init-specs`, then replace the generated project-file headings with reposito
 
 Place current rules as follows:
 
-- Python version, Ruff/mypy, package layout, and public API compatibility → `python-spec.project.md`.
-- unit/integration directories, HTTP Mock, fake ChatModel, pytest commands → `testing-spec.project.md`.
-- RAGFlow, Qwen/DashScope, LangSmith, replaceable nodes, and real-test boundary → `external-services-spec.project.md`.
+- Python 3.11, Pyright include/strict migration scope, package layout, and public API compatibility → `python-spec.project.md`.
+- unit/integration directories, HTTP Mock, fake ChatModel, `real_integration`, and pytest commands → `testing-spec.project.md`.
+- RAGFlow, Qwen/DashScope, LangSmith, composition root, Provider Protocols, replaceable nodes, and real-test boundary → `external-services-spec.project.md`.
 - `.env`, credentials, external network authorization, and redaction → `security-spec.project.md`.
 - README and `docs/superpowers/` roles → `documentation-spec.project.md`.
-- current repository branch/commit requirements only if repository evidence supports them → `git-spec.project.md`.
+- current dev/task/release branch workflow and worktree environment rules → `git-spec.project.md`.
 - CI checks, PR review expectations, and compatibility disclosure → `pull-request-spec.project.md`.
 
 Do not restate shared rules unless explicitly overriding them.
@@ -748,14 +754,229 @@ If any required check fails, restore both transactions, verify both restores, th
 ```powershell
 git -C "C:\Users\wuchaoli" add -- ".agents/specs"
 git -C "C:\Users\wuchaoli" diff --cached --check
-git -C "C:\Users\wuchaoli" commit -m "docs: add shared agent specifications"
+git -C "C:\Users\wuchaoli" commit -m "docs: 增加共享Agent规范"
 ```
 
 Do not stage any other home-directory files.
 
 ---
 
-### Task 7: End-to-end validation, rescoring, cleanup, and repository commit
+### Task 7: Migrate LangchainAgent to Pyright and explicit external composition
+
+**Files:**
+- Create: `package.json`
+- Create: `package-lock.json`
+- Modify: `pyproject.toml`
+- Modify: `uv.lock`
+- Modify: `.github/workflows/unit-tests.yml`
+- Modify: `README.md`
+- Modify: `src/agent/agents/rag_assistant/graph.py`
+- Modify: `src/agent/agents/rag_assistant/nodes.py`
+- Modify: `src/agent/tools/ragflow_search.py`
+- Modify: `tests/integration_tests/test_graph.py`
+- Modify: `tests/conftest.py`
+
+**Interfaces:**
+- Produces: `class RAGFlowProvider(Protocol)` with `list_datasets` and `retrieve`.
+- Produces: `create_graph(*, client: RAGFlowProvider, model: BaseChatModel) -> CompiledStateGraph`.
+- Produces: `create_production_graph(settings: Settings) -> CompiledStateGraph`.
+- Produces: official Pyright 1.1.411 validation through `npx --no-install pyright`.
+
+- [ ] **Step 1: Record the current green baseline**
+
+```powershell
+uv run pytest -q
+uv run ruff format --check src tests
+uv run ruff check src tests
+uv run mypy src
+```
+
+Expected: existing tests, Ruff, and mypy pass before migration. If Formatter Check exposes pre-existing formatting, record the exact files and do not silently broaden scope.
+
+- [ ] **Step 2: Write failing composition tests**
+
+Add a test proving the core graph cannot create real dependencies:
+
+```python
+def test_create_graph_requires_explicit_external_dependencies() -> None:
+    signature = inspect.signature(create_graph)
+    assert signature.parameters["client"].default is inspect.Parameter.empty
+    assert signature.parameters["model"].default is inspect.Parameter.empty
+```
+
+Add a production-factory test by patching `RAGFlowClient` and `create_chat_model`, then assert `create_production_graph(settings)` passes both constructed objects to `create_graph`.
+
+- [ ] **Step 3: Run the focused test to verify RED**
+
+```powershell
+uv run pytest tests/integration_tests/test_graph.py -q
+```
+
+Expected: FAIL because `create_graph` still accepts optional defaults and `create_production_graph` does not exist.
+
+- [ ] **Step 4: Define the combined provider contract**
+
+Place `RAGFlowProvider` near Graph composition and make it structurally combine the existing catalog and retrieval signatures. Keep the smaller `CatalogClient` and `RetrievalClient` Protocols at their consumer boundaries:
+
+```python
+class RAGFlowProvider(Protocol):
+    async def list_datasets(
+        self,
+        page_size: int = 100,
+    ) -> tuple[DatasetInfo, ...]:
+        """返回知识库目录。"""
+
+    async def retrieve(
+        self,
+        *,
+        question: str,
+        dataset_ids: tuple[str, ...],
+        page: int,
+        page_size: int,
+        similarity_threshold: float,
+        vector_similarity_weight: float,
+        top_k: int,
+        keyword: bool,
+        highlight: bool,
+    ) -> RetrievalResult:
+        """执行知识库检索。"""
+```
+
+Change the core signature to:
+
+```python
+def create_graph(
+    *,
+    client: RAGFlowProvider,
+    model: BaseChatModel,
+) -> CompiledStateGraph:
+    search_tool = create_ragflow_search_tool(client)
+    react_agent = create_agent(
+        model=model,
+        tools=[search_tool],
+        middleware=[dataset_prompt, handle_tool_errors],
+        state_schema=RagAgentState,
+        name="ragflow_react_agent",
+    )
+
+    builder = StateGraph(RagAgentState)
+    builder.add_node(
+        "load_dataset_catalog",
+        RunnableLambda(create_dataset_loader(client)),
+    )
+    builder.add_node("react_agent", react_agent)
+    builder.add_edge(START, "load_dataset_catalog")
+    builder.add_edge("load_dataset_catalog", "react_agent")
+    builder.add_edge("react_agent", END)
+    return builder.compile(name="RAGFlow ReAct Agent")
+```
+
+Add:
+
+```python
+def create_production_graph(settings: Settings) -> CompiledStateGraph:
+    client = RAGFlowClient(
+        base_url=settings.ragflow_base_url,
+        api_key=settings.ragflow_api_key,
+        timeout_seconds=settings.ragflow_timeout_seconds,
+    )
+    return create_graph(client=client, model=create_chat_model(settings))
+```
+
+Set the exported runtime graph through `create_production_graph(Settings.from_env())`.
+
+- [ ] **Step 5: Install and pin official Pyright**
+
+```powershell
+npm install --save-dev --save-exact pyright@1.1.411
+```
+
+Expected: `package.json` contains exact `1.1.411`, and `package-lock.json` is created.
+
+Remove `mypy` from `[dependency-groups].dev`, then run:
+
+```powershell
+uv lock
+```
+
+Expected: `uv.lock` no longer resolves mypy solely for this project.
+
+- [ ] **Step 6: Configure progressive strict checking**
+
+Add to `pyproject.toml`:
+
+```toml
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+include = ["src"]
+exclude = [".venv", "**/__pycache__"]
+strict = [
+    "src/agent/agents/rag_assistant/graph.py",
+    "src/agent/agents/rag_assistant/nodes.py",
+    "src/agent/tools/ragflow_search.py",
+]
+```
+
+The three substantively modified production files become the initial monotonic strict set.
+
+- [ ] **Step 7: Run Pyright and fix only real migration errors**
+
+```powershell
+npx --no-install pyright
+```
+
+Expected: first run may fail with concrete diagnostics. Fix the narrowest underlying typing issues without adding broad `ignore`, `Any`, or disabling diagnostics, then rerun until zero errors.
+
+- [ ] **Step 8: Register and enforce the real integration marker**
+
+Register `real_integration` under pytest configuration. Ensure the default documented and CI command is:
+
+```powershell
+uv run pytest -q -m "not real_integration"
+```
+
+Do not invent a real-network test if no authorized test environment exists.
+
+- [ ] **Step 9: Update CI and README**
+
+CI must run:
+
+```text
+npm ci
+npx --no-install pyright
+uv run ruff format --check src tests
+uv run ruff check src tests
+uv run pytest -q -m "not real_integration"
+```
+
+Remove mypy installation and command references. README must describe official Node/npm Pyright setup and the default real-integration exclusion.
+
+- [ ] **Step 10: Run the complete migrated validation**
+
+```powershell
+npm ci
+uv sync --group dev --locked
+uv run ruff format src tests
+uv run ruff format --check src tests
+uv run ruff check src tests
+npx --no-install pyright
+uv run pytest -q -m "not real_integration"
+```
+
+Expected: all commands pass. Review formatter changes and keep only task-related formatting.
+
+- [ ] **Step 11: Commit the migration**
+
+```powershell
+git add -- package.json package-lock.json pyproject.toml uv.lock README.md .github/workflows/unit-tests.yml src tests
+git diff --cached --check
+git commit -m "build: 将类型检查迁移到Pyright"
+```
+
+---
+
+### Task 8: End-to-end validation, rescoring, cleanup, and repository commit
 
 **Files:**
 - Verify: `AGENTS.md`
@@ -790,12 +1011,13 @@ Expected: `Skill is valid!` and all tests pass.
 - [ ] **Step 3: Run repository validation**
 
 ```powershell
-uv run pytest -q
+uv run pytest -q -m "not real_integration"
+uv run ruff format --check src tests
 uv run ruff check src tests
-uv run mypy src
+npx --no-install pyright
 ```
 
-Expected: all tests pass, Ruff reports `All checks passed!`, and mypy reports no issues.
+Expected: all tests pass, Ruff reports clean formatting and `All checks passed!`, and Pyright reports zero errors.
 
 - [ ] **Step 4: Perform the semantic validate audit**
 
@@ -841,7 +1063,7 @@ Expected: no retained task backup.
 ```powershell
 git add -- AGENTS.md .gitignore .spec
 git diff --cached --check
-git commit -m "docs: add project spec governance"
+git commit -m "docs: 增加项目规范分层治理"
 ```
 
 Do not attempt to stage ignored links or user-level Skill/shared files into the repository.
