@@ -1,0 +1,341 @@
+# 项目规范分层治理设计
+
+## 1. 目标
+
+建立以项目根目录 `AGENTS.md` 为任务路由器、以 `.spec/` 为规范库的两层规范体系，
+并扩展用户级 Skill `agents-md-spec`，使其能够初始化、维护、审查、评分、修改和
+校验整个规范体系。
+
+设计目标：
+
+- `AGENTS.md` 只保留长期项目边界、最小导航和任务到规范的映射。
+- 通用规范统一存放在 `~/.agents/specs/`，作为本机唯一事实源。
+- 项目通过 `.spec/` 中被 Git 忽略的软链接读取通用规范。
+- 项目特殊规则存放在 Git 跟踪的 `*.project.md` 中。
+- Agent 只在任务命中对应能力标签时读取相关规范，避免一次加载全部内容。
+- `agents-md-spec` 从只治理 AGENTS.md 扩展为治理 AGENTS.md、`.spec/`、共享基线、
+  软链接和任务映射的完整工具。
+
+## 2. 目录与命名
+
+用户级通用规范采用平铺结构：
+
+```text
+~/.agents/specs/
+├─ python-spec.md
+├─ testing-spec.md
+├─ external-services-spec.md
+├─ security-spec.md
+├─ documentation-spec.md
+├─ git-spec.md
+└─ pull-request-spec.md
+```
+
+项目规范目录同样采用平铺结构：
+
+```text
+.spec/
+├─ python-spec.md                  -> ~/.agents/specs/python-spec.md
+├─ python-spec.project.md
+├─ testing-spec.md                 -> ~/.agents/specs/testing-spec.md
+├─ testing-spec.project.md
+├─ external-services-spec.md       -> ~/.agents/specs/external-services-spec.md
+├─ external-services-spec.project.md
+├─ security-spec.md                -> ~/.agents/specs/security-spec.md
+├─ security-spec.project.md
+├─ documentation-spec.md           -> ~/.agents/specs/documentation-spec.md
+├─ documentation-spec.project.md
+├─ git-spec.md                     -> ~/.agents/specs/git-spec.md
+├─ git-spec.project.md
+├─ pull-request-spec.md            -> ~/.agents/specs/pull-request-spec.md
+└─ pull-request-spec.project.md
+```
+
+固定命名约定：
+
+```text
+<domain>-spec.md
+<domain>-spec.project.md
+```
+
+无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的补充或
+显式覆盖。当前只有七组规范，不为每类规范创建单独目录。只有某一领域需要拆成
+三个以上独立文件时，才单独设计子目录迁移。
+
+## 3. 规范职责与优先级
+
+### 3.1 通用规范
+
+`~/.agents/specs/*-spec.md` 必须满足：
+
+- 可跨项目复用。
+- 不引用具体仓库路径、模块名、业务名、项目命令或私有依赖。
+- 保存长期稳定的语言、测试、集成、安全、文档、Git 和 PR 基线。
+- 是本机所有引用项目的共享事实源。
+
+项目中的同名文件是指向共享事实源的软链接。通过项目软链接编辑文件时，实际修改
+共享源文件，并立即影响本机其他引用项目。
+
+### 3.2 项目规范
+
+`.spec/*-spec.project.md` 必须满足：
+
+- 由当前仓库 Git 跟踪。
+- 只包含项目补充、具体路径、命令、依赖、业务边界和显式覆盖。
+- 不重复通用规范已经完整表达的内容。
+- 覆盖通用规则时明确指出被覆盖的规则和项目依据。
+
+### 3.3 读取和冲突规则
+
+每组规范固定按以下顺序读取：
+
+```text
+通用 <domain>-spec.md
+  ↓
+项目 <domain>-spec.project.md
+```
+
+项目规则优先。项目规则不得隐式制造矛盾，必须显式说明覆盖关系。项目规则不得在
+没有充分项目依据时削弱通用安全基线。
+
+通用软链接缺失或不可读时，Agent 必须明确警告“本次未应用通用基线”，然后只读取
+项目规则继续执行；不得静默忽略、自动生成共享内容或阻塞任务。
+
+## 4. 首批规范域
+
+| 规范 | 职责 |
+|---|---|
+| `python-spec` | Python 命名、类型、docstring、异常、模块、异步和 API 设计 |
+| `testing-spec` | 测试分层、Mock/Fake、fixture、隔离、覆盖范围和真实测试 |
+| `external-services-spec` | 外部客户端、超时、重试、适配器、模型节点和 RAGFlow |
+| `security-spec` | 凭据、权限、输入、网络、依赖、敏感日志和危险操作 |
+| `documentation-spec` | 文档语言、结构、事实核验、链接和更新要求 |
+| `git-spec` | commit、branch、worktree、merge、tag、恢复和脏工作区 |
+| `pull-request-spec` | PR 描述、审查、CI 门禁、反馈处理和合并条件 |
+
+边界约定：
+
+- 外部系统的生产访问方式属于 `external-services-spec`。
+- 外部系统的 Mock/Fake 设计属于 `testing-spec`。
+- 凭据、授权和网络安全边界属于 `security-spec`，不复制到其他规范。
+- 本地版本控制操作属于 `git-spec`。
+- PR 质量、审查和合并条件属于 `pull-request-spec`。
+- Python docstring 规则属于 `python-spec`；Markdown 和项目文档属于
+  `documentation-spec`。
+
+## 5. 任务分类与规范映射
+
+任务通过能力标签映射到一个或多个规范域。映射是多对多关系，不根据单个关键词
+机械选择文件。
+
+| 能力标签 | 触发条件 | 读取规范 |
+|---|---|---|
+| `code.python` | 新增、修改、重构或审查 Python 代码 | `python-spec` |
+| `test` | 创建、修改、运行或诊断测试和夹具 | `testing-spec` |
+| `integration.external` | 模型、RAGFlow、LangSmith、HTTP API 或其他外部系统 | `external-services-spec`、`security-spec` |
+| `docs` | README、Markdown、架构、设计、计划或运维文档 | `documentation-spec` |
+| `git` | commit、branch、worktree、merge、rebase、tag 或 release | `git-spec` |
+| `review.pr` | 创建、更新、审查或合并 PR | `pull-request-spec`、`git-spec` |
+| `security` | 凭据、权限、输入、网络、依赖、安全边界或敏感数据 | `security-spec` |
+
+Agent 根据实际操作而非用户措辞识别能力标签。任务范围扩大时增量读取新增命中的
+规范，不要求在任务开始时加载所有潜在规范。跨领域任务应并行读取所有已经确认相关
+的规范，然后开始修改。
+
+AGENTS.md 集中维护映射关系；各规范文件不得自行定义加载触发条件，避免路由规则
+分散和漂移。
+
+## 6. AGENTS.md 职责
+
+项目根 `AGENTS.md` 保留：
+
+- 项目边界和权威事实来源。
+- 任务能力标签到 `.spec/` 文件的映射。
+- `通用 → 项目` 的读取顺序和项目优先规则。
+- 通用链接缺失时的警告降级规则。
+- 与当前项目直接相关的最小导航。
+
+AGENTS.md 不复制规范正文，不保存长流程、测试矩阵、PR 手册或通用编程风格。
+代码、测试、配置、README、CI 和真实命令结果仍然是事实来源，规范文本不能自证
+仓库行为。
+
+## 7. Git、软链接与迁移
+
+仓库提交：
+
+```text
+AGENTS.md
+.spec/*-spec.project.md
+.gitignore
+```
+
+仓库不提交：
+
+```text
+.spec/*-spec.md
+```
+
+`.gitignore` 使用七条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
+或维护操作不得忽略 `*.project.md`。
+
+Windows 创建文件软链接可能需要开发者模式或相应权限。软链接创建失败时，初始化
+必须报告失败路径和原因，不得用普通文件副本伪装成功。
+
+迁移到新机器后，即使共享规范和软链接暂时缺失，项目规则仍可读取。Agent 按既定
+规则警告后降级，不自动从未知来源生成共享基线。
+
+## 8. 共享基线修改
+
+普通项目 `fix` 授权只允许修改仓库内 AGENTS.md、`*.project.md`、软链接和相关
+`.gitignore` 条目，不允许修改 `~/.agents/specs/`。
+
+修改共享基线必须单独获得明确授权。修改前必须：
+
+1. 标明目标是共享文件。
+2. 搜索本机引用范围并报告可能受影响的项目。
+3. 备份共享源文件和当前项目链接状态。
+4. 修改后验证当前项目。
+5. 明确报告其他受影响项目尚未验证。
+
+项目特殊需求必须写入 `*.project.md`，不得污染共享基线。
+
+## 9. agents-md-spec 功能扩展
+
+Skill 保留 `audit`、`fix`、`validate` 三种模式。
+
+### 9.1 Audit
+
+联合审查：
+
+- 实际生效的 AGENTS.md 加载链。
+- AGENTS.md 中的能力标签和规范映射。
+- `.spec/*-spec.project.md`。
+- `.spec/*-spec.md` 软链接及用户级源文件。
+- 通用与项目规范的职责、冲突、重复和仓库事实一致性。
+
+### 9.2 Fix
+
+在授权范围内：
+
+- 修改项目 AGENTS.md。
+- 创建或修改 `*.project.md`。
+- 初始化 `.spec/`。
+- 创建或修复本机通用规范软链接。
+- 维护 `.gitignore` 精确条目。
+- 修复任务映射、路径、重复和层级问题。
+
+共享 `~/.agents/specs/` 默认只给建议，获得单独授权后才能修改。
+
+### 9.3 Validate
+
+复验：
+
+- AGENTS.md 加载链和字节预算。
+- 映射路径和规范配对。
+- 软链接目标和内容可读性。
+- project 文件的 Git 跟踪状态。
+- 通用链接的 Git 忽略状态。
+- 通用与项目规则的冲突和优先级。
+- 仓库验证命令和修改前后评分。
+
+### 9.4 确定性操作
+
+扩展 `audit_agents.py`，保留现有命令兼容性，并增加：
+
+| 操作 | 职责 |
+|---|---|
+| `scan-specs` | 输出映射、通用、项目、Git 和链接状态 |
+| `init-specs` | 创建项目目录、项目文件和索引所需结构 |
+| `link-specs` | 创建项目到用户级事实源的软链接 |
+| `check-links` | 检查缺失、断开、错误目标和意外跟踪 |
+| `repair-links` | 在明确授权的 fix 中修复链接 |
+| `impact` | 修改共享基线前列出本机可能受影响项目 |
+
+不新增独立 manifest 作为规范索引。脚本按固定配对规则发现文件：
+
+```text
+.spec/<domain>-spec.project.md
+  ↔ .spec/<domain>-spec.md
+  ↔ ~/.agents/specs/<domain>-spec.md
+```
+
+任务到规范域的映射仍由 AGENTS.md 负责。
+
+`init-specs` 不隐式创建或修改 `~/.agents/specs/`。缺少共享基线时先报告清单；
+只有用户明确授权初始化共享基线后，才能在独立共享事务中创建对应文件。
+
+## 10. 扩展评分
+
+保持六维 100 分模型和历史权重，但把对象扩展为整个项目规范体系：
+
+| 维度 | 权重 | 联合检查内容 |
+|---|---:|---|
+| 加载层级与任务路由 | 15 | 加载链、能力标签、路径和读取顺序 |
+| 内容准确性与仓库证据 | 20 | AGENTS、通用和项目规范与仓库事实的一致性 |
+| 治理能力与规范覆盖 | 20 | 当前项目需要的规范能力 |
+| 分层复用与上下文成本 | 15 | 索引、通用、项目之间的职责和重复 |
+| 指令可执行性与可验证性 | 15 | 触发条件、命令、链接和成功标准 |
+| 冲突、重复与安全风险 | 15 | 跨层冲突、断链、共享修改、凭据和危险规则 |
+
+继续使用 `AGT-###`、`Confirmed/Inferred/Unknown`、严重度、N/A 归一化、
+单一根因只扣一次和最低封顶规则。
+
+新增报告状态：
+
+```text
+governance_profile: legacy | partial | structured
+spec_domains: <count>
+linked_base: <valid>/<expected>
+tracked_project: <tracked>/<expected>
+mapping_coverage: <mapped>/<expected>
+broken_references: <count>
+```
+
+治理形态：
+
+- `legacy`：只有 AGENTS.md，按原模型评分并提供迁移建议，不因没有固定 `.spec/`
+  目录机械扣分。
+- `structured`：AGENTS.md 已索引完整 `.spec/`，按联合模型评分。
+- `partial`：存在 `.spec/`，但映射、链接或文件不完整，按实际问题扣分。
+
+新增封顶：
+
+| 问题 | 总分上限 |
+|---|---:|
+| AGENTS 引用的多数必需规范不存在 | 55 |
+| 通用与项目规则存在高优先级直接冲突 | 60 |
+| 共享基线包含真实凭据 | 30 |
+| 共享基线默认要求破坏性操作 | 40 |
+| 项目误提交本机通用链接或共享敏感内容 | 60 |
+| 多数通用链接断开且没有降级规则 | 65 |
+
+## 11. 事务、错误处理与回滚
+
+项目内修改继续使用 `agents-md-spec` 事务备份。第一次写入前一次性备份 AGENTS.md、
+`.spec/` 目标、`.gitignore` 和目标链接原始状态。
+
+共享基线修改使用独立事务，不能与普通项目 fix 混为隐式授权。失败时：
+
+- 项目修改失败：恢复项目文件、链接和 Git 状态。
+- 共享修改失败：恢复共享源文件，再校验当前项目链接内容。
+- 软链接失败：保留原状态，不创建普通文件替代品。
+- 回滚失败：保留备份并报告 `Critical`，不继续修改。
+
+成功后删除临时备份，不保留任务备份。
+
+## 12. 验证与成功标准
+
+实施完成必须验证：
+
+- AGENTS.md 实际加载链和字节预算正常。
+- 七组项目规范和任务映射存在。
+- 七个通用链接都指向 `~/.agents/specs/` 中的对应文件。
+- 从项目链接读取的内容与用户级源文件一致。
+- `.gitignore` 只忽略七个通用链接，不忽略项目规范。
+- Git 差异不包含通用规范正文或软链接。
+- 通用链接缺失时，AGENTS.md 明确要求警告降级。
+- 默认测试使用 Mock/Fake 模型和外部服务节点。
+- 真实外部节点只在明确的真实测试中启用。
+- pytest、Ruff 和 mypy 通过。
+- `agents-md-spec` 自身验证和测试通过。
+- 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
