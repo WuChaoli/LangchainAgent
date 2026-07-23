@@ -36,34 +36,26 @@
 └─ harness-spec.md
 ```
 
-项目规范目录同样采用平铺结构：
+项目规范目录同样采用平铺结构。十二个通用基线链接完整存在；项目覆盖文件采用
+稀疏结构，只在当前仓库确实存在补充或覆盖时创建：
 
 ```text
 .spec/
 ├─ python-spec.md                  -> ~/.agents/specs/python-spec.md
-├─ python-spec.project.md
+├─ python-spec.project.md          # 有项目差异时存在
 ├─ testing-spec.md                 -> ~/.agents/specs/testing-spec.md
-├─ testing-spec.project.md
+├─ testing-spec.project.md         # 有项目差异时存在
 ├─ external-services-spec.md       -> ~/.agents/specs/external-services-spec.md
-├─ external-services-spec.project.md
 ├─ security-spec.md                -> ~/.agents/specs/security-spec.md
-├─ security-spec.project.md
 ├─ documentation-spec.md           -> ~/.agents/specs/documentation-spec.md
-├─ documentation-spec.project.md
 ├─ git-spec.md                     -> ~/.agents/specs/git-spec.md
-├─ git-spec.project.md
 ├─ pull-request-spec.md            -> ~/.agents/specs/pull-request-spec.md
-├─ pull-request-spec.project.md
 ├─ ci-cd-spec.md                   -> ~/.agents/specs/ci-cd-spec.md
-├─ ci-cd-spec.project.md
 ├─ debug-spec.md                   -> ~/.agents/specs/debug-spec.md
-├─ debug-spec.project.md
 ├─ observability-spec.md           -> ~/.agents/specs/observability-spec.md
-├─ observability-spec.project.md
 ├─ architecture-spec.md            -> ~/.agents/specs/architecture-spec.md
-├─ architecture-spec.project.md
 ├─ harness-spec.md                 -> ~/.agents/specs/harness-spec.md
-└─ harness-spec.project.md
+└─ harness-spec.project.md         # 有项目差异时存在
 ```
 
 固定命名约定：
@@ -73,9 +65,11 @@
 <domain>-spec.project.md
 ```
 
-无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的补充或
-显式覆盖。当前只有十二组规范，不为每类规范创建单独目录。只有某一领域需要拆成
-三个以上独立文件时，才单独设计子目录迁移。
+无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的可选
+补充或显式覆盖。缺少某个 `*.project.md` 表示本项目对该领域没有补充，不是结构
+错误，也不得创建“沿用通用规范”等无信息占位文件。当前有十二个规范域，不为每类
+规范创建单独目录。只有某一领域需要拆成三个以上独立文件时，才单独设计子目录
+迁移。
 
 ## 3. 规范职责与优先级
 
@@ -96,18 +90,20 @@
 `.spec/*-spec.project.md` 必须满足：
 
 - 由当前仓库 Git 跟踪。
+- 只有存在可验证的项目差异、具体路径、命令或显式覆盖时才创建。
 - 只包含项目补充、具体路径、命令、依赖、业务边界和显式覆盖。
 - 不重复通用规范已经完整表达的内容。
 - 覆盖通用规则时明确指出被覆盖的规则和项目依据。
+- 不使用空文件、模板占位或“沿用通用规范”维持形式完整。
 
 ### 3.3 读取和冲突规则
 
-每组规范固定按以下顺序读取：
+命中某个领域时固定按以下顺序读取：
 
 ```text
 通用 <domain>-spec.md
   ↓
-项目 <domain>-spec.project.md
+项目 <domain>-spec.project.md（仅在存在时）
 ```
 
 项目规则优先。项目规则不得隐式制造矛盾，必须显式说明覆盖关系。项目规则不得在
@@ -115,6 +111,25 @@
 
 通用软链接缺失或不可读时，Agent 必须明确警告“本次未应用通用基线”，然后只读取
 项目规则继续执行；不得静默忽略、自动生成共享内容或阻塞任务。
+
+### 3.4 上下文预算
+
+规范体系使用独立于 Codex `AGENTS.md` 自动加载上限的 Spec 正文预算：
+
+| 载体 | 软目标 | 硬上限 |
+|---|---:|---:|
+| 项目 `AGENTS.md` | 6 KiB | 8 KiB |
+| 通用 `<domain>-spec.md` | 4 KiB | 8 KiB |
+| 项目 `<domain>-spec.project.md` | 2 KiB | 4 KiB |
+| 单次普通任务已读取 Spec 总量 | 16 KiB | 24 KiB |
+
+- 软目标用于日常审查和缩减建议；超过软目标必须说明保留内容的决策价值。
+- 超过单文件硬上限时必须拆出教程、背景、长示例或机械流程，只保留规范正文。
+- 普通任务首次最多选择两个领域；只有当前操作出现新的决策需要时才增量加载。
+- 超过单任务软上限前，必须说明新增领域为什么影响当前决策。
+- 达到单任务硬上限时，不继续全文件加载，改为读取相关章节或先压缩已加载内容。
+- 已读取且内容未变化的规范不重复读取。
+- Spec 使用稳定标题和小节，支持只读取与当前阶段直接相关的章节。
 
 ## 4. 首批规范域
 
@@ -160,29 +175,35 @@
 |---|---|---|
 | `code.python` | 新增、修改、重构或审查 Python 代码 | `python-spec` |
 | `test` | 创建、修改、运行或诊断测试和夹具 | `testing-spec` |
-| `integration.external` | 模型、RAGFlow、LangSmith、HTTP API 或其他外部系统 | `external-services-spec`、`security-spec` |
+| `integration.external` | 模型、RAGFlow、LangSmith、HTTP API 或其他外部系统 | `external-services-spec` |
 | `docs` | README、Markdown、架构、设计、计划或运维文档 | `documentation-spec` |
 | `git` | commit、branch、worktree、merge、rebase、tag 或 release | `git-spec` |
 | `review.pr` | 创建、更新、审查或合并 PR | `pull-request-spec`、`git-spec` |
 | `security` | 凭据、权限、输入、网络、依赖、安全边界或敏感数据 | `security-spec` |
-| `ci-cd` | 修改 Workflow、检查门禁、缓存、制品、部署或发布自动化 | `ci-cd-spec`、`security-spec` |
+| `ci-cd` | 修改 Workflow、检查门禁、缓存、制品、部署或发布自动化 | `ci-cd-spec` |
 | `debug` | 排查 Bug、失败测试、异常、竞态或环境问题 | `debug-spec` |
-| `observability` | 修改日志、指标、Trace 或 Profiling | `observability-spec`、`security-spec` |
+| `observability` | 修改日志、指标、Trace 或 Profiling | `observability-spec` |
 | `performance` | 检测或优化延迟、吞吐、并发、数据库或资源使用 | `observability-spec`、`testing-spec` |
 | `architecture` | 新增模块、改变依赖方向、拆分组件或系统边界 | `architecture-spec` |
 | `interface` | 新增或修改公共接口、Protocol、ABC、工厂或依赖注入 | `architecture-spec`、`python-spec` |
 | `public-api` | 修改 `__init__.py`、`__all__` 或稳定导出 | `architecture-spec`、`python-spec` |
 | `data-flow` | 修改跨组件数据转换或副作用路径 | `architecture-spec`、`observability-spec` |
-| `harness` | 审查或建设 Agent 仓库工作闭环 | `harness-spec`、`security-spec` |
-| `tooling` | 新增、移除或评估 Skill、Agent、MCP、LSP 或代码智能工具 | `harness-spec`、`security-spec` |
+| `harness` | 审查或建设 Agent 仓库工作闭环 | `harness-spec` |
+| `tooling` | 新增、移除或评估 Skill、Agent、MCP、LSP 或代码智能工具 | `harness-spec` |
 | `agent-design` | 新增或调整可复用 Agent 角色 | `harness-spec`、`architecture-spec` |
 | `environment` | 修改初始化、worktree、环境变量或本地服务生命周期 | `harness-spec`、对应语言规范 |
 | `developer-experience` | 改进仓库命令入口或 Agent 开发体验 | `harness-spec` |
 | `agent-observability` | 让 Agent 获取运行时反馈或工具健康状态 | `harness-spec`、`observability-spec` |
 
-Agent 根据实际操作而非用户措辞识别能力标签。任务范围扩大时增量读取新增命中的
-规范，不要求在任务开始时加载所有潜在规范。跨领域任务应并行读取所有已经确认相关
-的规范，然后开始修改。
+Agent 根据当前阶段的实际操作而非用户措辞或完整任务生命周期识别能力标签。准备
+编码时不因未来可能提交 PR 而提前读取 Git、PR 或 CI/CD 规范；准备测试、提交、
+创建 PR 或部署时才读取对应领域。任务范围扩大时只增量读取新增命中的规范，不在
+任务开始时加载所有潜在规范。
+
+多个领域在当前阶段同时影响同一决策时，可以并行读取；不得把“尽可能并行”解释为
+预加载未来阶段可能使用的规范。`security-spec` 只在认证、授权、敏感数据、输入
+边界、依赖风险、外部权限或安全审查实际出现时加载，不作为所有外部集成、CI/CD、
+可观测性和 Harness 任务的固定伴随文件。
 
 AGENTS.md 集中维护映射关系；各规范文件不得自行定义加载触发条件，避免路由规则
 分散和漂移。
@@ -212,6 +233,9 @@ AGENTS.md，而是进入 `~/.agents/specs/`。
 - `通用 → 项目` 的读取顺序和项目优先规则。
 - 通用链接缺失时的警告降级规则。
 - 与当前项目直接相关的最小导航。
+- 最小安全内核：不泄露凭据；外部写入和破坏性操作需要授权；默认测试不访问
+  真实外部服务。
+- 首次最多两个领域、按当前阶段增量读取和 Spec 总量预算。
 
 AGENTS.md 不复制规范正文，不保存长流程、测试矩阵、PR 手册或通用编程风格。
 代码、测试、配置、README、CI 和真实命令结果仍然是事实来源，规范文本不能自证
@@ -291,7 +315,7 @@ Skill 保留 `audit`、`fix`、`validate` 三种模式。
 - AGENTS.md 加载链和字节预算。
 - 映射路径和规范配对。
 - 软链接目标和内容可读性。
-- project 文件的 Git 跟踪状态。
+- 已存在 project 文件的 Git 跟踪状态；不要求每个领域都有 project 文件。
 - 通用链接的 Git 忽略状态。
 - 通用与项目规则的冲突和优先级。
 - 仓库验证命令和修改前后评分。
@@ -303,7 +327,7 @@ Skill 保留 `audit`、`fix`、`validate` 三种模式。
 | 操作 | 职责 |
 |---|---|
 | `scan-specs` | 输出映射、通用、项目、Git 和链接状态 |
-| `init-specs` | 创建项目目录、项目文件和索引所需结构 |
+| `init-specs` | 创建项目目录，并只为显式指定的领域创建 project 文件 |
 | `link-specs` | 创建项目到用户级事实源的软链接 |
 | `check-links` | 检查缺失、断开、错误目标和意外跟踪 |
 | `repair-links` | 在明确授权的 fix 中修复链接 |
@@ -319,8 +343,10 @@ Skill 保留 `audit`、`fix`、`validate` 三种模式。
 
 任务到规范域的映射仍由 AGENTS.md 负责。
 
-`init-specs` 不隐式创建或修改 `~/.agents/specs/`。缺少共享基线时先报告清单；
-只有用户明确授权初始化共享基线后，才能在独立共享事务中创建对应文件。
+`init-specs` 不默认创建十二个 project 文件；没有显式 `--domain` 时只初始化目录，
+指定领域时也必须先确认存在真实项目差异。`link-specs` 可以为十二个通用领域建立
+完整链接。`init-specs` 不隐式创建或修改 `~/.agents/specs/`。缺少共享基线时先
+报告清单；只有用户明确授权初始化共享基线后，才能在独立共享事务中创建对应文件。
 
 ## 10. 扩展评分
 
@@ -344,7 +370,7 @@ Skill 保留 `audit`、`fix`、`validate` 三种模式。
 governance_profile: legacy | partial | structured
 spec_domains: <count>
 linked_base: <valid>/<expected>
-tracked_project: <tracked>/<expected>
+tracked_project: <tracked>/<present>
 mapping_coverage: <mapped>/<expected>
 broken_references: <count>
 ```
@@ -353,7 +379,8 @@ broken_references: <count>
 
 - `legacy`：只有 AGENTS.md，按原模型评分并提供迁移建议，不因没有固定 `.spec/`
   目录机械扣分。
-- `structured`：AGENTS.md 已索引完整 `.spec/`，按联合模型评分。
+- `structured`：AGENTS.md 已索引完整通用领域，所有实际存在的 project 文件有效，
+  按联合模型评分；不要求每个领域都有 project 文件。
 - `partial`：存在 `.spec/`，但映射、链接或文件不完整，按实际问题扣分。
 
 新增封顶：
@@ -386,17 +413,19 @@ broken_references: <count>
 实施完成必须验证：
 
 - AGENTS.md 实际加载链和字节预算正常。
-- 十二组项目规范和任务映射存在。
+- 十二个通用规范域和任务映射存在。
 - 十二个通用链接都指向 `~/.agents/specs/` 中的对应文件。
 - 从项目链接读取的内容与用户级源文件一致。
-- `.gitignore` 只忽略十二个通用链接，不忽略项目规范。
+- 所有实际存在的项目规范都有项目差异且由 Git 跟踪。
+- `.gitignore` 只忽略十二个通用链接，不忽略实际存在的项目规范。
 - Git 差异不包含通用规范正文或软链接。
 - 通用链接缺失时，AGENTS.md 明确要求警告降级。
 - 默认测试使用 Mock/Fake 模型和外部服务节点。
 - 真实外部节点只在明确的真实测试中启用。
-- pytest、Ruff 和 mypy 通过。
+- pytest、Ruff 和 Pyright 通过。
 - `agents-md-spec` 自身验证和测试通过。
 - 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
+- 项目 AGENTS、单个规范和典型任务加载量均符合上下文预算。
 
 ## 13. 十二类规范的内容决策
 
@@ -642,6 +671,10 @@ Harness 审查按需触发：
 - Harness 修改完成后强制独立复验。
 - 日常小型开发任务不自动运行完整审查。
 - 可以按月运行轻量健康检查，但不得自动修改。
+
+`harness-spec` 是低频元治理规范。普通编码、测试、调试、CI、PR 或日常 worktree
+操作不得因为它们属于完整开发闭环的一部分而顺带加载 Harness；只有正在审查或
+改变 Harness、环境生命周期、Skill、Agent、MCP/LSP 或 Agent 可观测能力时才读取。
 
 支持三种审查范围：
 
