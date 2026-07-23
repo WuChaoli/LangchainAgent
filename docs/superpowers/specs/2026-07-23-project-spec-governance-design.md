@@ -31,7 +31,8 @@
 ├─ pull-request-spec.md
 ├─ ci-cd-spec.md
 ├─ debug-spec.md
-└─ observability-spec.md
+├─ observability-spec.md
+└─ architecture-spec.md
 ```
 
 项目规范目录同样采用平铺结构：
@@ -57,7 +58,9 @@
 ├─ debug-spec.md                   -> ~/.agents/specs/debug-spec.md
 ├─ debug-spec.project.md
 ├─ observability-spec.md           -> ~/.agents/specs/observability-spec.md
-└─ observability-spec.project.md
+├─ observability-spec.project.md
+├─ architecture-spec.md            -> ~/.agents/specs/architecture-spec.md
+└─ architecture-spec.project.md
 ```
 
 固定命名约定：
@@ -68,7 +71,7 @@
 ```
 
 无 `.project` 后缀的文件是通用基线；带 `.project` 后缀的文件是当前项目的补充或
-显式覆盖。当前只有十组规范，不为每类规范创建单独目录。只有某一领域需要拆成
+显式覆盖。当前只有十一组规范，不为每类规范创建单独目录。只有某一领域需要拆成
 三个以上独立文件时，才单独设计子目录迁移。
 
 ## 3. 规范职责与优先级
@@ -124,6 +127,7 @@
 | `ci-cd-spec` | Workflow、自动检查、制品、部署环境和回滚 |
 | `debug-spec` | 复现、证据收集、假设验证、临时日志和根因修复 |
 | `observability-spec` | 日志、指标、Trace、数据流、性能测量和按需 Profiling |
+| `architecture-spec` | 组件边界、依赖方向、契约、装配、公共 API 和数据流 |
 
 边界约定：
 
@@ -135,6 +139,9 @@
 - Workflow、缓存、CI 门禁实现、制品和部署属于 `ci-cd-spec`。
 - 问题定位方法、实验过程和临时诊断信息属于 `debug-spec`。
 - 持续日志、指标、Trace、数据流和性能证据属于 `observability-spec`。
+- 跨语言组件、依赖方向、Composition Root 和接口契约属于
+  `architecture-spec`；Python 中的 Protocol、ABC、`__init__.py`、`__all__`
+  和下划线命名实现规则属于 `python-spec`。
 - Python docstring 规则属于 `python-spec`；Markdown 和项目文档属于
   `documentation-spec`。
 
@@ -156,6 +163,10 @@
 | `debug` | 排查 Bug、失败测试、异常、竞态或环境问题 | `debug-spec` |
 | `observability` | 修改日志、指标、Trace 或 Profiling | `observability-spec`、`security-spec` |
 | `performance` | 检测或优化延迟、吞吐、并发、数据库或资源使用 | `observability-spec`、`testing-spec` |
+| `architecture` | 新增模块、改变依赖方向、拆分组件或系统边界 | `architecture-spec` |
+| `interface` | 新增或修改公共接口、Protocol、ABC、工厂或依赖注入 | `architecture-spec`、`python-spec` |
+| `public-api` | 修改 `__init__.py`、`__all__` 或稳定导出 | `architecture-spec`、`python-spec` |
+| `data-flow` | 修改跨组件数据转换或副作用路径 | `architecture-spec`、`observability-spec` |
 
 Agent 根据实际操作而非用户措辞识别能力标签。任务范围扩大时增量读取新增命中的
 规范，不要求在任务开始时加载所有潜在规范。跨领域任务应并行读取所有已经确认相关
@@ -210,7 +221,7 @@ AGENTS.md
 .spec/*-spec.md
 ```
 
-`.gitignore` 使用十条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
+`.gitignore` 使用十一条精确路径忽略通用软链接，避免宽泛模式误伤未来文件。初始化
 或维护操作不得忽略 `*.project.md`。
 
 Windows 创建文件软链接可能需要开发者模式或相应权限。软链接创建失败时，初始化
@@ -363,10 +374,10 @@ broken_references: <count>
 实施完成必须验证：
 
 - AGENTS.md 实际加载链和字节预算正常。
-- 十组项目规范和任务映射存在。
-- 十个通用链接都指向 `~/.agents/specs/` 中的对应文件。
+- 十一组项目规范和任务映射存在。
+- 十一个通用链接都指向 `~/.agents/specs/` 中的对应文件。
 - 从项目链接读取的内容与用户级源文件一致。
-- `.gitignore` 只忽略十个通用链接，不忽略项目规范。
+- `.gitignore` 只忽略十一个通用链接，不忽略项目规范。
 - Git 差异不包含通用规范正文或软链接。
 - 通用链接缺失时，AGENTS.md 明确要求警告降级。
 - 默认测试使用 Mock/Fake 模型和外部服务节点。
@@ -375,7 +386,7 @@ broken_references: <count>
 - `agents-md-spec` 自身验证和测试通过。
 - 修改后重新评分不低于修改前，并解决已确认的高严重度问题。
 
-## 13. 十类规范的内容决策
+## 13. 十一类规范的内容决策
 
 ### 13.1 Python
 
@@ -516,3 +527,28 @@ Wrapper/装饰器 → 重复的耗时、状态和错误统计
 - LangchainAgent 只观测 RAGFlow HTTP 延迟、分页、错误和结果规模，不推断其内部
   数据库瓶颈。
 - 可观测性上报失败默认不能破坏核心业务，所有观测方式必须支持关闭、测试和脱敏。
+
+### 13.11 Architecture
+
+- 每个组件明确职责、输入、输出、依赖、错误、生命周期和公开契约。
+- 依赖方向为入口/装配层 → 应用层 → 稳定领域契约 → 外部适配器，领域逻辑
+  不依赖具体外部 SDK 或启动方式。
+- Composition Root 是创建和连接真实依赖的唯一位置，不在业务模块导入时隐式
+  创建网络客户端。
+- 接口从调用方需要的最小能力出发，输入、输出、失败语义和副作用必须明确。
+- 默认使用最小 Protocol；多个实现需要共享行为、状态、生命周期或运行时实例化
+  约束时使用 ABC；没有替换需求时允许直接使用具体类型。
+- 工厂负责配置验证、具体实现创建和依赖组装，不负责业务决策、隐式 Fake 选择或
+  失败时回退真实服务。
+- 公共 API 必须有真实使用者、稳定命名、类型、文档、错误契约、测试和兼容性
+  说明；破坏性调整需要迁移方案。
+- Python 包通过 `__init__.py` 和 `__all__` 显式导出稳定公共 API；内部模块、
+  函数、类和变量使用 `_` 前缀，不进入 `__all__`。
+- `__init__.py` 不执行网络、配置加载、日志初始化或其他副作用。
+- Protocol 默认不使用 `@runtime_checkable`，ABC 只有在提供共享价值时使用。
+- 重要数据流明确入口验证、转换、副作用、观测边界和返回路径；跨组件数据流与
+  性能 Trace 同时遵循 `observability-spec`。
+- 新增顶层子系统、主要依赖方向、外部服务、共享状态、公共 API、持久化或并发
+  边界时需要设计说明。
+- 当前不单独创建 `interface-design-spec`；多语言 SDK、OpenAPI、GraphQL、
+  Protobuf、公共事件或跨服务版本治理出现后再拆分。
