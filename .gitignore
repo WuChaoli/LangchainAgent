@@ -13,6 +13,7 @@ __pycache__/
 .langgraph_api/
 **/.langgraph_api/
 .superpowers/
+.worktrees/
 
 # Packaging output
 *.egg-info/
