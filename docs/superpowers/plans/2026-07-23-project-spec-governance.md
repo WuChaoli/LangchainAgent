@@ -139,7 +139,7 @@ Phase 1/2 的领域数量和职责边界以
 执行顺序：
 
 1. 创建新的 `harness-auditor` 实例进行 `full` 复验。
-2. 重新运行 `agents-md-spec audit`，使用八维 Harness 治理评分。
+2. 重新运行 `agents-md-spec audit`，使用六维 AGENTS 治理评分。
 3. 验证十四个通用链接、九个稀疏 project 文件、十四域映射和预算。
 4. 验证 Git diff 不包含共享链接正文、凭据、PID 或 Serena 日志。
 5. 对失败项回到所属子计划修复，不在收尾阶段跨域补丁。
