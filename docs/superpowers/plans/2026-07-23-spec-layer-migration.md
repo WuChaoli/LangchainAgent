@@ -1,5 +1,11 @@
 # Spec Layer Migration Implementation Plan
 
+> **Status:** 十二域相关步骤已由
+> `docs/superpowers/plans/2026-07-24-harness-agent-tool-governance.md`
+> 取代；历史任务和验证证据保留，不再按本文件的十二域常量执行。
+>
+> 下文全部十二域目标、计数和命令仅作为历史记录，不可继续执行。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task.
 
 **Goal:** 创建十二个共享规范基线、LangchainAgent 稀疏项目覆盖和最小 AGENTS 路由，并验证典型任务上下文预算。
