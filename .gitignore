@@ -13,6 +13,21 @@ __pycache__/
 .langgraph_api/
 **/.langgraph_api/
 .superpowers/
+.worktrees/
+.spec/python-spec.md
+.spec/testing-spec.md
+.spec/external-services-spec.md
+.spec/security-spec.md
+.spec/documentation-spec.md
+.spec/git-spec.md
+.spec/pull-request-spec.md
+.spec/ci-cd-spec.md
+.spec/debug-spec.md
+.spec/observability-spec.md
+.spec/architecture-spec.md
+.spec/agent-spec.md
+.spec/tool-spec.md
+.spec/harness-spec.md
 
 # Packaging output
 *.egg-info/
