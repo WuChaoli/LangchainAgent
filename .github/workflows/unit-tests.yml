@@ -39,9 +39,11 @@ jobs:
       - name: Install dependencies
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
-          uv sync --group dev --locked
+          uv sync --locked
           npm ci
-      - name: Lint with ruff
+      - name: Check formatting with Ruff
+        run: uv run ruff format --check src tests
+      - name: Lint with Ruff
         run: uv run ruff check src tests
       - name: Type check with Pyright
         run: npx --no-install pyright
@@ -55,5 +57,5 @@ jobs:
         with:
           ignore_words_file: .codespellignore
           path: src/
-      - name: Run tests with pytest
-        run: uv run pytest tests/unit_tests
+      - name: Run offline tests with pytest
+        run: uv run pytest -q -m "not real_integration"

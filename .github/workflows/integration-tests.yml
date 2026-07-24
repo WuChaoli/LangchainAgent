@@ -29,9 +29,15 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
       - name: Install dependencies
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
-          uv sync --group dev --locked
-      - name: Run integration tests
-        run: uv run pytest tests/integration_tests
+          uv sync --locked
+          npm ci
+      - name: Run offline integration tests
+        run: uv run pytest -q tests/integration_tests -m "not real_integration"
