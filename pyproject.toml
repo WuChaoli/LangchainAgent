@@ -25,6 +25,11 @@ where = ["src"]
 [tool.setuptools.package-data]
 "agent.prompts" = ["*.yaml"]
 
+[tool.pytest.ini_options]
+markers = [
+    "real_integration: 访问真实模型、RAGFlow、LangSmith或其他外部服务",
+]
+
 [tool.pyright]
 include = ["src", "tests"]
 pythonVersion = "3.11"
