@@ -1,9 +1,9 @@
 """RAGFlow 知识库检索 Tool。"""
 
-from typing import Annotated, Protocol
+from typing import Annotated, Protocol, cast
 
 from langchain.tools import ToolRuntime, tool
-from langchain_core.tools import BaseTool
+from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field, field_validator
 
 from agent.integrations.ragflow import RetrievalResult
@@ -26,6 +26,7 @@ class RetrievalClient(Protocol):
         highlight: bool,
     ) -> RetrievalResult:
         """执行一次知识库检索。"""
+        ...
 
 
 class RAGFlowSearchInput(BaseModel):
@@ -54,7 +55,7 @@ class RAGFlowSearchInput(BaseModel):
         return stripped
 
 
-def create_ragflow_search_tool(client: RetrievalClient) -> BaseTool:
+def create_ragflow_search_tool(client: RetrievalClient) -> StructuredTool:
     """创建从会话 State 校验知识库范围的异步检索 Tool。"""
 
     @tool("ragflow_search")
@@ -119,4 +120,4 @@ def create_ragflow_search_tool(client: RetrievalClient) -> BaseTool:
             ],
         }
 
-    return ragflow_search
+    return cast(StructuredTool, ragflow_search)

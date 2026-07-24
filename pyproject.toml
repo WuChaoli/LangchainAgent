@@ -25,6 +25,18 @@ where = ["src"]
 [tool.setuptools.package-data]
 "agent.prompts" = ["*.yaml"]
 
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+strict = [
+    "src/agent/agents/rag_assistant/__init__.py",
+    "src/agent/agents/rag_assistant/factory.py",
+    "src/agent/agents/rag_assistant/graph.py",
+]
+
 [tool.ruff]
 lint.select = [
     "E",
@@ -54,7 +66,6 @@ convention = "google"
 dev = [
     "anyio>=4.7.0",
     "langgraph-cli[inmem]>=0.4.31",
-    "mypy>=1.13.0",
     "pytest>=9.0.3",
     "ruff>=0.8.2",
     "types-pyyaml>=6.0.12.20250516",

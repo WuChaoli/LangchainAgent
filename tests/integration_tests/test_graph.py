@@ -7,11 +7,12 @@ import pytest
 from langchain_core.language_models.fake_chat_models import (
     FakeMessagesListChatModel,
 )
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 import agent.agents.rag_assistant as rag_assistant
 import agent.agents.rag_assistant.factory as rag_assistant_factory
 from agent.agents.rag_assistant import create_graph
+from agent.agents.rag_assistant.state import RagAgentState
 from agent.configuration import Settings
 from agent.integrations.ragflow import (
     DatasetInfo,
@@ -208,7 +209,7 @@ async def test_graph_loads_catalog_runs_tool_and_answers() -> None:
     graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "产品如何部署？"}]}
+        RagAgentState(messages=[HumanMessage(content="产品如何部署？")])
     )
 
     assert result["dataset_catalog"][0]["id"] == "manual"
@@ -242,7 +243,7 @@ async def test_graph_returns_recoverable_error_for_unknown_dataset() -> None:
     graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "产品如何部署？"}]}
+        RagAgentState(messages=[HumanMessage(content="产品如何部署？")])
     )
 
     tool_messages = [
@@ -278,7 +279,7 @@ async def test_graph_executes_same_turn_tool_calls_concurrently() -> None:
     graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "如何安装、配置和启动？"}]}
+        RagAgentState(messages=[HumanMessage(content="如何安装、配置和启动？")])
     )
 
     assert client.maximum_active_calls == 3
