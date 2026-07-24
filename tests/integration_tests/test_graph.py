@@ -10,6 +10,7 @@ from langchain_core.language_models.fake_chat_models import (
 from langchain_core.messages import AIMessage, ToolMessage
 
 import agent.agents.rag_assistant as rag_assistant
+import agent.agents.rag_assistant.factory as rag_assistant_factory
 from agent.agents.rag_assistant import create_graph
 from agent.configuration import Settings
 from agent.integrations.ragflow import (
@@ -68,6 +69,17 @@ class ConcurrentFakeRAGFlowClient(FakeRAGFlowClient):
             self.active_calls -= 1
 
 
+def make_settings() -> Settings:
+    return Settings(
+        dashscope_api_key="test-key",
+        qwen_model="qwen-plus",
+        dashscope_base_url="https://dashscope.invalid/v1",
+        ragflow_base_url="https://ragflow.invalid",
+        ragflow_api_key="test-key",
+        ragflow_timeout_seconds=3,
+    )
+
+
 def test_create_graph_requires_only_injected_dependencies() -> None:
     model = ToolCallingChatModel(responses=[])
     client = FakeRAGFlowClient()
@@ -99,6 +111,76 @@ def test_package_exports_factories_without_reading_environment(
     assert hasattr(package, "create_graph")
     assert hasattr(package, "create_production_graph")
     assert "agent.agents.rag_assistant.graph" not in sys.modules
+
+
+def test_create_production_graph_wires_settings_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = make_settings()
+    model = object()
+    client = object()
+    expected_graph = object()
+    client_arguments: dict[str, object] = {}
+    graph_arguments: dict[str, object] = {}
+
+    def fake_create_chat_model(received_settings: Settings) -> object:
+        assert received_settings is settings
+        return model
+
+    def fake_ragflow_client(**kwargs: object) -> object:
+        client_arguments.update(kwargs)
+        return client
+
+    def fake_create_graph(*, model: object, client: object) -> object:
+        graph_arguments.update(model=model, client=client)
+        return expected_graph
+
+    monkeypatch.setattr(
+        rag_assistant_factory,
+        "create_chat_model",
+        fake_create_chat_model,
+    )
+    monkeypatch.setattr(rag_assistant_factory, "RAGFlowClient", fake_ragflow_client)
+    monkeypatch.setattr(rag_assistant_factory, "create_graph", fake_create_graph)
+
+    graph = rag_assistant_factory.create_production_graph(settings)
+
+    assert graph is expected_graph
+    assert client_arguments == {
+        "base_url": settings.ragflow_base_url,
+        "api_key": settings.ragflow_api_key,
+        "timeout_seconds": settings.ragflow_timeout_seconds,
+    }
+    assert graph_arguments == {"model": model, "client": client}
+
+
+def test_graph_discovery_delegates_once_to_production_factory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = make_settings()
+    expected_graph = object()
+    production_calls: list[Settings] = []
+
+    def fake_from_env(cls: type[Settings]) -> Settings:
+        assert cls is Settings
+        return settings
+
+    def fake_create_production_graph(received_settings: Settings) -> object:
+        production_calls.append(received_settings)
+        return expected_graph
+
+    monkeypatch.setattr(Settings, "from_env", classmethod(fake_from_env))
+    monkeypatch.setattr(
+        rag_assistant_factory,
+        "create_production_graph",
+        fake_create_production_graph,
+    )
+    sys.modules.pop("agent.agents.rag_assistant.graph", None)
+
+    graph_module = importlib.import_module("agent.agents.rag_assistant.graph")
+
+    assert graph_module.graph is expected_graph
+    assert production_calls == [settings]
 
 
 @pytest.mark.anyio
