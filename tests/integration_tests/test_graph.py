@@ -1,4 +1,6 @@
 import asyncio
+import importlib
+import sys
 from typing import Any
 
 import pytest
@@ -7,7 +9,8 @@ from langchain_core.language_models.fake_chat_models import (
 )
 from langchain_core.messages import AIMessage, ToolMessage
 
-from agent.agents.rag_assistant.graph import create_graph
+import agent.agents.rag_assistant as rag_assistant
+from agent.agents.rag_assistant import create_graph
 from agent.configuration import Settings
 from agent.integrations.ragflow import (
     DatasetInfo,
@@ -65,15 +68,37 @@ class ConcurrentFakeRAGFlowClient(FakeRAGFlowClient):
             self.active_calls -= 1
 
 
-def make_settings() -> Settings:
-    return Settings(
-        dashscope_api_key="test-key",
-        qwen_model="qwen-plus",
-        dashscope_base_url="https://dashscope.invalid/v1",
-        ragflow_base_url="https://ragflow.invalid",
-        ragflow_api_key="test-key",
-        ragflow_timeout_seconds=3,
-    )
+def test_create_graph_requires_only_injected_dependencies() -> None:
+    model = ToolCallingChatModel(responses=[])
+    client = FakeRAGFlowClient()
+
+    graph = create_graph(model=model, client=client)
+
+    assert graph.name == "RAGFlow ReAct Agent"
+
+
+def test_create_graph_requires_model_and_client_at_python_boundary() -> None:
+    with pytest.raises(TypeError) as error_info:
+        create_graph()  # type: ignore[call-arg]
+
+    error_message = str(error_info.value)
+    assert "model" in error_message
+    assert "client" in error_message
+
+
+def test_package_exports_factories_without_reading_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_environment_is_read() -> Settings:
+        raise AssertionError("包导入不应读取环境配置")
+
+    monkeypatch.setattr(Settings, "from_env", fail_if_environment_is_read)
+    sys.modules.pop("agent.agents.rag_assistant.graph", None)
+    package = importlib.reload(rag_assistant)
+
+    assert hasattr(package, "create_graph")
+    assert hasattr(package, "create_production_graph")
+    assert "agent.agents.rag_assistant.graph" not in sys.modules
 
 
 @pytest.mark.anyio
@@ -98,7 +123,7 @@ async def test_graph_loads_catalog_runs_tool_and_answers() -> None:
         ]
     )
     client = FakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
         {"messages": [{"role": "user", "content": "产品如何部署？"}]}
@@ -132,7 +157,7 @@ async def test_graph_returns_recoverable_error_for_unknown_dataset() -> None:
         ]
     )
     client = FakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
         {"messages": [{"role": "user", "content": "产品如何部署？"}]}
@@ -168,7 +193,7 @@ async def test_graph_executes_same_turn_tool_calls_concurrently() -> None:
         ]
     )
     client = ConcurrentFakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
         {"messages": [{"role": "user", "content": "如何安装、配置和启动？"}]}
