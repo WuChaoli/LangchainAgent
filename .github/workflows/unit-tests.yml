@@ -31,12 +31,20 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
       - name: Install dependencies
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
           uv sync --group dev --locked
+          npm ci
       - name: Lint with ruff
         run: uv run ruff check src tests
+      - name: Type check with Pyright
+        run: npx --no-install pyright
       - name: Check README spelling
         uses: codespell-project/actions-codespell@v2
         with:
