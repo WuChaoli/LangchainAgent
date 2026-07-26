@@ -23,7 +23,7 @@
 - `tool-spec` 负责 Skill、MCP、LSP、CLI、浏览器、Serena 与代码智能工具的来源、版本、权限、健康、降级和生命周期。
 - 用户级文件、共享 Spec、Agent 定义和 Codex 配置分别使用独立授权与事务。
 - 所有写入前创建 `.tmp/agents-md-spec/backups/<timestamp>` 事务备份；成功验证后删除，失败时恢复并验证。
-- Commit 使用 `<action>: <中文描述>`。
+- Commit 使用 `<动作>：<中文描述>`。
 
 ---
 
@@ -36,6 +36,8 @@ Phase 1/2 的领域数量和职责边界以
 两份 2026-07-23 子计划仅保留历史任务和验证证据，不再作为活跃执行入口。
 
 ### Phase 1：扩展 agents-md-spec 治理引擎
+
+状态：已完成。十四域治理引擎、稀疏 project 语义、事务和预算验证均已通过。
 
 历史计划：[agents-md-spec governance engine](./2026-07-23-agents-md-spec-governance-engine.md)
 
@@ -59,6 +61,9 @@ Phase 1/2 的领域数量和职责边界以
 - 只有 14/14 通用链接和 14/14 映射属于 `structured`，但只验证实际存在的 project 文件。
 
 ### Phase 2：迁移共享与项目规范层
+
+状态：已完成。十四个共享基线、十四个链接、九个 project override 和最小
+`AGENTS.md` 已完成迁移并通过结构检查。
 
 历史计划：[spec layer migration](./2026-07-23-spec-layer-migration.md)
 
@@ -91,7 +96,8 @@ Phase 1/2 的领域数量和职责边界以
 
 依赖：Phase 2 完成，使 Harness 可以读取最终规范路由。
 
-状态：保持待实施；本路线图同步不代表 Harness/Serena 运行时已经交付。
+状态：Task 1–4 的用户级实现与配置已完成；Task 5 仍需在重启后的 Codex
+Desktop 新会话中复验 Agent/MCP 发现、多窗口实例隔离和停止后的降级行为。
 
 交付：
 
@@ -117,7 +123,8 @@ Phase 1/2 的领域数量和职责边界以
 
 依赖：Phase 2 完成。可以与 Phase 3 并行，但不得共享相同目标文件。
 
-状态：保持待实施；本路线图同步不代表质量门禁与外部依赖装配已经完成。
+状态：已完成。生产装配边界、Pyright 1.1.411、测试分层和两条 CI workflow
+均已通过离线验证和独立复审。
 
 交付：
 
@@ -135,6 +142,10 @@ Phase 1/2 的领域数量和职责边界以
 - `uv run pytest -q -m "not real_integration"` 通过。
 
 ### Phase 5：独立复验与收尾
+
+状态：项目规范同步、`docs/CODEMAPS.md`、六维 AGENTS 治理审查、14/14 链接、
+14/14 映射、9/9 project override 和预算验证已通过；新的
+`harness-auditor full` 复验仍受 Codex Desktop 重启边界阻塞。
 
 执行顺序：
 

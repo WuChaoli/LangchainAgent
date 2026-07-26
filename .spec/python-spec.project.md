@@ -5,10 +5,8 @@
 - 项目最低 Python 版本为 3.11，CI 同时覆盖 3.11 与 3.12；生产包位于
   `src/agent/`。
 - 依赖和 Python 环境由 `uv` 与 `uv.lock` 管理。
-- 当前代码质量门禁是 `uv run ruff check src tests` 和
-  `uv run mypy src`。
-
-## 后续计划
-
-- Phase 4 才会把 mypy 替换为固定版本 Pyright，并让新增或实质修改模块进入
-  strict 清单；完成迁移前不得把 Pyright strict 写成当前门禁。
+- 当前代码质量门禁包含 Ruff format、Ruff lint 和固定版本
+  `pyright@1.1.411`；Pyright 以 standard 模式覆盖 `src/` 与 `tests/`。
+- `src/agent/agents/rag_assistant/__init__.py`、`factory.py` 和 `graph.py`
+  已进入 Pyright strict 清单；扩展 strict 范围时应逐模块修复并保持门禁通过。
+- 项目不再使用 mypy；不得在命令、文档或 CI 中恢复并行类型门禁。

@@ -53,5 +53,6 @@
 ## 最小导航
 
 - 安装、配置和运行入口见 `README.md`。
+- 跨模块架构、数据流与常见任务入口见 `docs/CODEMAPS.md`。
 - 设计与实施背景见 `docs/superpowers/specs/` 和 `docs/superpowers/plans/`；
   历史设计不能替代当前代码和测试。
