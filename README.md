@@ -62,7 +62,7 @@ Windows 下设置 `PYTHONUTF8=1` 可避免 LangGraph CLI 输出 Unicode 图标�
 
 ```powershell
 npm ci
-uv run pytest -q
+uv run pytest -q -m "not real_integration"
 uv run ruff check src tests
 npx --no-install pyright
 ```
