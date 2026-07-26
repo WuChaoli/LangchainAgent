@@ -36,6 +36,7 @@ RAGFLOW_TIMEOUT_SECONDS=30
 
 ```powershell
 uv sync --group dev
+npm ci
 $env:PYTHONUTF8=1
 uv run langgraph dev
 ```
@@ -60,9 +61,10 @@ Windows 下设置 `PYTHONUTF8=1` 可避免 LangGraph CLI 输出 Unicode 图标�
 默认测试全部使用 HTTP Mock 和伪造 ChatModel，不访问真实的通义千问、RAGFlow 或 LangSmith：
 
 ```powershell
-uv run pytest -q
+npm ci
+uv run pytest -q -m "not real_integration"
 uv run ruff check src tests
-uv run mypy src
+npx --no-install pyright
 ```
 
 ## 项目结构

@@ -16,6 +16,7 @@ class CatalogClient(Protocol):
 
     async def list_datasets(self, page_size: int = 100) -> tuple[DatasetInfo, ...]:
         """返回知识库目录。"""
+        ...
 
 
 def create_dataset_loader(

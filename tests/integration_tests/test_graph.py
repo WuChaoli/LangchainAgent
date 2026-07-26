@@ -1,13 +1,18 @@
 import asyncio
+import importlib
+import sys
 from typing import Any
 
 import pytest
 from langchain_core.language_models.fake_chat_models import (
     FakeMessagesListChatModel,
 )
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from agent.agents.rag_assistant.graph import create_graph
+import agent.agents.rag_assistant as rag_assistant
+import agent.agents.rag_assistant.factory as rag_assistant_factory
+from agent.agents.rag_assistant import create_graph
+from agent.agents.rag_assistant.state import RagAgentState
 from agent.configuration import Settings
 from agent.integrations.ragflow import (
     DatasetInfo,
@@ -76,6 +81,109 @@ def make_settings() -> Settings:
     )
 
 
+def test_create_graph_requires_only_injected_dependencies() -> None:
+    model = ToolCallingChatModel(responses=[])
+    client = FakeRAGFlowClient()
+
+    graph = create_graph(model=model, client=client)
+
+    assert graph.name == "RAGFlow ReAct Agent"
+
+
+def test_create_graph_requires_model_and_client_at_python_boundary() -> None:
+    with pytest.raises(TypeError) as error_info:
+        create_graph()  # type: ignore[call-arg]
+
+    error_message = str(error_info.value)
+    assert "model" in error_message
+    assert "client" in error_message
+
+
+def test_package_exports_factories_without_reading_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_environment_is_read() -> Settings:
+        raise AssertionError("包导入不应读取环境配置")
+
+    monkeypatch.setattr(Settings, "from_env", fail_if_environment_is_read)
+    sys.modules.pop("agent.agents.rag_assistant.graph", None)
+    package = importlib.reload(rag_assistant)
+
+    assert hasattr(package, "create_graph")
+    assert hasattr(package, "create_production_graph")
+    assert "agent.agents.rag_assistant.graph" not in sys.modules
+
+
+def test_create_production_graph_wires_settings_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = make_settings()
+    model = object()
+    client = object()
+    expected_graph = object()
+    client_arguments: dict[str, object] = {}
+    graph_arguments: dict[str, object] = {}
+
+    def fake_create_chat_model(received_settings: Settings) -> object:
+        assert received_settings is settings
+        return model
+
+    def fake_ragflow_client(**kwargs: object) -> object:
+        client_arguments.update(kwargs)
+        return client
+
+    def fake_create_graph(*, model: object, client: object) -> object:
+        graph_arguments.update(model=model, client=client)
+        return expected_graph
+
+    monkeypatch.setattr(
+        rag_assistant_factory,
+        "create_chat_model",
+        fake_create_chat_model,
+    )
+    monkeypatch.setattr(rag_assistant_factory, "RAGFlowClient", fake_ragflow_client)
+    monkeypatch.setattr(rag_assistant_factory, "create_graph", fake_create_graph)
+
+    graph = rag_assistant_factory.create_production_graph(settings)
+
+    assert graph is expected_graph
+    assert client_arguments == {
+        "base_url": settings.ragflow_base_url,
+        "api_key": settings.ragflow_api_key,
+        "timeout_seconds": settings.ragflow_timeout_seconds,
+    }
+    assert graph_arguments == {"model": model, "client": client}
+
+
+def test_graph_discovery_delegates_once_to_production_factory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = make_settings()
+    expected_graph = object()
+    production_calls: list[Settings] = []
+
+    def fake_from_env(cls: type[Settings]) -> Settings:
+        assert cls is Settings
+        return settings
+
+    def fake_create_production_graph(received_settings: Settings) -> object:
+        production_calls.append(received_settings)
+        return expected_graph
+
+    monkeypatch.setattr(Settings, "from_env", classmethod(fake_from_env))
+    monkeypatch.setattr(
+        rag_assistant_factory,
+        "create_production_graph",
+        fake_create_production_graph,
+    )
+    sys.modules.pop("agent.agents.rag_assistant.graph", None)
+
+    graph_module = importlib.import_module("agent.agents.rag_assistant.graph")
+
+    assert graph_module.graph is expected_graph
+    assert production_calls == [settings]
+
+
 @pytest.mark.anyio
 async def test_graph_loads_catalog_runs_tool_and_answers() -> None:
     model = ToolCallingChatModel(
@@ -98,10 +206,10 @@ async def test_graph_loads_catalog_runs_tool_and_answers() -> None:
         ]
     )
     client = FakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "产品如何部署？"}]}
+        RagAgentState(messages=[HumanMessage(content="产品如何部署？")])
     )
 
     assert result["dataset_catalog"][0]["id"] == "manual"
@@ -132,10 +240,10 @@ async def test_graph_returns_recoverable_error_for_unknown_dataset() -> None:
         ]
     )
     client = FakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "产品如何部署？"}]}
+        RagAgentState(messages=[HumanMessage(content="产品如何部署？")])
     )
 
     tool_messages = [
@@ -168,10 +276,10 @@ async def test_graph_executes_same_turn_tool_calls_concurrently() -> None:
         ]
     )
     client = ConcurrentFakeRAGFlowClient()
-    graph = create_graph(make_settings(), client=client, model=model)
+    graph = create_graph(client=client, model=model)
 
     result = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": "如何安装、配置和启动？"}]}
+        RagAgentState(messages=[HumanMessage(content="如何安装、配置和启动？")])
     )
 
     assert client.maximum_active_calls == 3
